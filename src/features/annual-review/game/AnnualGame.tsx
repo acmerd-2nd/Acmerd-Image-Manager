@@ -102,8 +102,11 @@ export function AnnualGame({ onClose }: AnnualGameProps) {
     const debugWindow = window as unknown as { __ACMERD_GAME?: ForbiddenCityGame }
     debugWindow.__ACMERD_GAME = game
 
-    const artworksPromise = listGameArtworks()
-    artworksPromise
+    // 作品列表拉取最多等 12s：即使数据接口异常也照常放行进入城市，绝不卡死在加载页
+    const timeoutGuard = new Promise<never>((_, reject) =>
+      window.setTimeout(() => reject(new Error('artwork fetch timeout')), 12000),
+    )
+    Promise.race([listGameArtworks(), timeoutGuard])
       .then((data) => {
         if (!game) return
         setDataReady(true)
@@ -112,7 +115,8 @@ export function AnnualGame({ onClose }: AnnualGameProps) {
       })
       .catch((e) => {
         console.error('[game] artwork fetch failed', e)
-        pushNotice(isEn ? 'Failed to load artworks, but you can still explore the city.' : '作品列表拉取失败，但你仍然可以驾驶奶蛙游览故宫！')
+        setDataReady(true)
+        pushNotice(isEn ? 'Artworks unavailable right now — free-roam mode is ready!' : '作品数据暂未拉到，已开启自由游览模式，可先开车逛故宫！')
       })
 
     const mmTimer = window.setInterval(() => {
@@ -431,8 +435,8 @@ export function AnnualGame({ onClose }: AnnualGameProps) {
         </div>
         <p className="mt-2 hidden text-center text-[11px] text-white/55 drop-shadow sm:block">
           {isEn
-            ? 'WASD move · Space jump / ascend (double-tap to fly) · Shift boost · C descend · Drag to orbit · Scroll zoom · 1-4 modes · F fly · E view'
-            : 'WASD 移动 · Space 跳/上升（连按两下起飞） · Shift 加速 · C 飞行下降 · 鼠标拖拽自由转视角 · 滚轮缩放 · 1–4 切载具 · E 看作品'}
+            ? 'WASD move · Space jump (hold higher / double-tap mid-air to fly) · F fly · Shift boost · C descend in fly · Drag to orbit · Scroll zoom · 1-4 modes · E view'
+            : 'WASD 移动 · Space 跳跃（按住跳更高） · 下落时双击空格或按 F 起飞 · Shift 冲刺 · 飞行 Space/C 升降 · 拖拽转视角 · 1–4 切模式 · E 看作品'}
         </p>
       </div>
 
@@ -461,6 +465,12 @@ export function AnnualGame({ onClose }: AnnualGameProps) {
               setKnob({ x: 0, y: 0 })
               engineRef.current?.setJoystick(0, 0)
             }}
+            onLostPointerCapture={() => {
+              if (joystickPointer.current === null) return
+              joystickPointer.current = null
+              setKnob({ x: 0, y: 0 })
+              engineRef.current?.setJoystick(0, 0)
+            }}
           >
             <div
               className="flex h-14 w-14 items-center justify-center rounded-full border border-amber-200/50 bg-amber-400/35 shadow-lg"
@@ -477,6 +487,8 @@ export function AnnualGame({ onClose }: AnnualGameProps) {
                 onPointerDown={() => engineRef.current?.setTouchAction('boost', true)}
                 onPointerUp={() => engineRef.current?.setTouchAction('boost', false)}
                 onPointerLeave={() => engineRef.current?.setTouchAction('boost', false)}
+                onPointerCancel={() => engineRef.current?.setTouchAction('boost', false)}
+                onContextMenu={(e) => e.preventDefault()}
                 className="h-12 w-14 touch-none rounded-2xl border border-sky-300/40 bg-sky-500/25 text-xs font-bold text-sky-100 backdrop-blur-md active:bg-sky-400/50"
               >
                 {isEn ? 'BOOST' : '加速'}
@@ -487,6 +499,8 @@ export function AnnualGame({ onClose }: AnnualGameProps) {
                   onPointerDown={() => engineRef.current?.setTouchAction('down', true)}
                   onPointerUp={() => engineRef.current?.setTouchAction('down', false)}
                   onPointerLeave={() => engineRef.current?.setTouchAction('down', false)}
+                  onPointerCancel={() => engineRef.current?.setTouchAction('down', false)}
+                  onContextMenu={(e) => e.preventDefault()}
                   className="h-12 w-14 touch-none rounded-2xl border border-violet-300/40 bg-violet-500/25 text-xs font-bold text-violet-100 backdrop-blur-md active:bg-violet-400/50"
                 >
                   {isEn ? 'DOWN' : '下降'}
@@ -498,6 +512,8 @@ export function AnnualGame({ onClose }: AnnualGameProps) {
               onPointerDown={() => engineRef.current?.setTouchAction('jump', true)}
               onPointerUp={() => engineRef.current?.setTouchAction('jump', false)}
               onPointerLeave={() => engineRef.current?.setTouchAction('jump', false)}
+              onPointerCancel={() => engineRef.current?.setTouchAction('jump', false)}
+              onContextMenu={(e) => e.preventDefault()}
               className="flex h-16 w-20 touch-none items-center justify-center rounded-2xl border border-amber-300/50 bg-amber-400/30 text-sm font-bold text-amber-100 backdrop-blur-md active:bg-amber-400/60"
             >
               {snap?.mode === 'fly' ? (isEn ? 'UP' : '上升') : (isEn ? 'JUMP' : '跳跃')}
@@ -632,8 +648,8 @@ export function AnnualGame({ onClose }: AnnualGameProps) {
             </div>
             <div className="mt-4 space-y-2.5 text-xs leading-relaxed text-white/80 sm:text-sm">
               <p><span className="font-mono text-amber-200">W A S D / 方向键</span>：移动 / 驾驶（开车与摩托 W/S 油门倒车、A/D 转向）</p>
-              <p><span className="font-mono text-amber-200">Space</span>：跑步跳跃；飞行模式按住上升；<b>连按两下 Space 或按 F</b> 切换飞行</p>
-              <p><span className="font-mono text-amber-200">C</span>：飞行下降 · <span className="font-mono text-amber-200">Shift</span>：冲刺 / 飞行加速 / 氮气</p>
+              <p><span className="font-mono text-amber-200">Space</span>：跑步跳跃（轻点小跳、按住大跳）；飞行按住上升；<b>下落过程中连按两下 Space 或按 F</b> 起飞（上升/地面连跳绝不会误触飞行）</p>
+              <p><span className="font-mono text-amber-200">C</span>：飞行下降 · <span className="font-mono text-amber-200">Shift</span>：冲刺 / 飞行加速 / 氮气 · 飞行时镜头朝下按 W 会顺着视线俯冲</p>
               <p><span className="font-mono text-amber-200">1 / 2 / 3 / 4</span>：切换 跑步 / 飞行 / 开车 / 摩托</p>
               <p><span className="font-mono text-amber-200">鼠标左/右键拖拽</span>：任意旋转相机角度 · <span className="font-mono text-amber-200">滚轮 / 双指捏合</span>：缩放距离 · <span className="font-mono text-amber-200">Q / R</span>：键盘转镜头</p>
               <p><span className="font-mono text-amber-200">V</span>：切换 自动跟随镜头 / 完全自由视角 · <span className="font-mono text-amber-200">E</span> 或直接点击相框：查看作品大图</p>

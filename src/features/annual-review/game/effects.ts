@@ -180,6 +180,16 @@ export class SoundSynth {
     this.tone(140, 0, 0.1, 'sine', 0.08, 70)
   }
 
+  footstep() {
+    this.tone(95, 0, 0.05, 'sine', 0.024, 60)
+  }
+
+  impact(strength = 0.6) {
+    const s = Math.min(1, Math.max(0.2, strength))
+    this.tone(110, 0, 0.16, 'triangle', 0.12 * s, 42)
+    this.tone(210, 0, 0.08, 'sawtooth', 0.035 * s, 90)
+  }
+
   dispose() {
     if (this.ctx) void this.ctx.close().catch(() => {})
     this.ctx = null
