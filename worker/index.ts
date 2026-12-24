@@ -2846,6 +2846,8 @@ const SETTING_KEYS = [
   'brand_text',
   'brand_title',
   'brand_logo_path',
+  // 年度总结（临时活动页）：球体展示作品 slug 列表（JSON 字符串数组；空串 = 未勾选/默认）
+  'annual_review_asset_slugs',
 ] as const
 
 const BOOLEAN_KEYS = new Set(['registration_enabled', 'schedule_navigation_enabled'])
@@ -2853,11 +2855,17 @@ const BOOLEAN_KEYS = new Set(['registration_enabled', 'schedule_navigation_enabl
 // （旧键按 D1 裁决保留 DB 行作回滚兼容，但代码零读写、移出 PATCH 名单）
 const NUMBER_KEYS = new Set(['single_image_download_cost', 'zip_download_cost_per_image', 'package_download_cost_per_image'])
 // V1.4 字符串 key：brand_text/brand_title 1..60；brand_logo_path 允许空串（移除 logo）且 ≤200
-const STRING_KEYS = new Set(['brand_text', 'brand_title', 'brand_logo_path'])
+const STRING_KEYS = new Set(['brand_text', 'brand_title', 'brand_logo_path', 'annual_review_asset_slugs'])
+// 允许空串（= 清空/恢复默认）的字符串 key
+const STRING_ALLOW_EMPTY = new Set(['brand_logo_path', 'annual_review_asset_slugs'])
+// 年度总结球体作品 slug 列表的合法格式：JSON 字符串数组，≤60 项，slug 同作品 slug 规则（含中文）
+const ANNUAL_SLUG_RE = /^[a-z0-9\u4e00-\u9fff]+(-[a-z0-9\u4e00-\u9fff]+)*$/
+const ANNUAL_SLUGS_MAX = 60
 const STRING_MAX: Record<string, number> = {
   brand_text: 60,
   brand_title: 60,
   brand_logo_path: 200,
+  annual_review_asset_slugs: 6000,
 }
 
 app.get('/api/admin/settings', async (c) => {
@@ -2919,12 +2927,28 @@ app.patch('/api/admin/settings', async (c) => {
       }
       const trimmed = v.trim()
       const max = STRING_MAX[k] ?? 200
-      // brand_logo_path 允许空串（移除 logo）；其余字符串 key 不得为空
-      if (k !== 'brand_logo_path' && trimmed.length === 0) {
+      // brand_logo_path / annual_review_asset_slugs 允许空串（移除 logo / 清空勾选恢复默认）
+      if (!STRING_ALLOW_EMPTY.has(k) && trimmed.length === 0) {
         return c.json({ error: { code: 'bad_request', message: `setting ${k} must not be empty` } }, 400)
       }
       if (trimmed.length > max) {
         return c.json({ error: { code: 'bad_request', message: `setting ${k} exceeds ${max} chars` } }, 400)
+      }
+      // 年度总结球体作品：非空时必须是合法 JSON 字符串数组（slug 列表，≤60 项）
+      if (k === 'annual_review_asset_slugs' && trimmed.length > 0) {
+        let parsed: unknown
+        try {
+          parsed = JSON.parse(trimmed)
+        } catch {
+          return c.json({ error: { code: 'bad_request', message: `setting ${k} must be valid JSON` } }, 400)
+        }
+        if (
+          !Array.isArray(parsed) ||
+          parsed.length > ANNUAL_SLUGS_MAX ||
+          !parsed.every((item) => typeof item === 'string' && item.length <= 80 && ANNUAL_SLUG_RE.test(item))
+        ) {
+          return c.json({ error: { code: 'bad_request', message: `setting ${k} must be a JSON array of slugs` } }, 400)
+        }
       }
       patch[k] = trimmed
     }
@@ -2933,8 +2957,21 @@ app.patch('/api/admin/settings', async (c) => {
     return c.json({ error: { code: 'bad_request', message: 'no settings to update' } }, 400)
   }
 
-  // 逐 key PATCH（site_settings 主键 KV；trigger 维护 updated_at；updated_by 由 Worker 落审计记录）
+  // 逐 key 写（site_settings 主键 KV；trigger 维护 updated_at；updated_by 由 Worker 落审计记录）
   for (const [k, v] of Object.entries(patch)) {
+    if (k === 'annual_review_asset_slugs') {
+      // 年度总结（临时活动页）专用 key：无 0019 式预置种子行 → 必须 upsert（PATCH 0 行会静默丢失）
+      const res = await fetch(`${c.env.SUPABASE_URL}/rest/v1/site_settings?on_conflict=key`, {
+        method: 'POST',
+        headers: { ...svc(c.env), Prefer: 'resolution=merge-duplicates' },
+        body: JSON.stringify({ key: k, value: v, updated_by: auth.userId }),
+      })
+      if (!res.ok) {
+        console.error('Settings upsert failed:', k, res.status)
+        return c.json({ error: { code: 'upstream_error', message: `Settings update failed: ${k}` } }, 502)
+      }
+      continue
+    }
     const res = await fetch(`${c.env.SUPABASE_URL}/rest/v1/site_settings?key=eq.${encodeURIComponent(k)}`, {
       method: 'PATCH',
       headers: svc(c.env),

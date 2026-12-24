@@ -1,0 +1,159 @@
+import type { UiLocale } from '@/i18n'
+
+/**
+ * 年度总结（临时活动页）—— 全站唯一配置源。
+ *
+ * 【快速移除】三种方式，任选其一：
+ *   1) 只隐藏：把 ANNUAL_REVIEW_ENABLED 改为 false（导航按钮 / 横幅 / 移动端入口 / 后台选品卡同时消失）。
+ *   2) 彻底移除：删除本目录 src/features/annual-review/，并按 README.md 撤销
+ *      AppShell.tsx / App.tsx / AdminDashboardPage.tsx / worker/index.ts 中的引用即可。
+ *   3) 数据与图床清理（可选）：删除 site_settings 中 annual_review_asset_slugs 行 +
+ *      GitHub 图床仓内 ANNUAL_BANNER_GITHUB_PATH 指向的文件。
+ */
+
+export const ANNUAL_REVIEW_ENABLED = true
+
+/** 站内年度总结页路由（App.tsx 注册） */
+export const ANNUAL_REVIEW_PATH = '/annual'
+
+/** 横幅仅在首页（/ 与 /explore）导航栏下方展示 */
+export const ANNUAL_REVIEW_HOME_PATHS = ['/', '/explore']
+
+/**
+ * 横幅图片在 GitHub 图床仓内（acmerd-2nd/-Photo-Acmerd-Image-Manager）的相对路径。
+ * 必须位于 /api/img 白名单前缀 `branding/` 下（worker 的 IMG_ALLOWED_PREFIXES），
+ * 这样才可走同源图片代理（大陆可达）。
+ * 目标素材尺寸：2160 × 1440（3:2）。
+ */
+export const ANNUAL_BANNER_GITHUB_PATH = 'branding/annual-review-2026-2160x1440.jpg'
+
+/** 横幅素材原始尺寸（用于 <img width/height> 与 3:2 容器比例） */
+export const ANNUAL_BANNER_WIDTH = 2160
+export const ANNUAL_BANNER_HEIGHT = 1440
+
+export const ANNUAL_REVIEW_YEAR = '2026'
+
+/**
+ * site_settings KV 中保存「球体展示作品」勾选结果的 key（值为 JSON 字符串数组，元素为作品 slug）。
+ * 空串 / 缺失 = 未勾选 → 球体自动取最新已发布且带封面的作品。
+ * 写入口：后台 /admin → 年度总结 · 球体作品卡 → Worker PATCH /api/admin/settings。
+ */
+export const ANNUAL_REVIEW_SETTING_KEY = 'annual_review_asset_slugs'
+
+/** 球体最多展示作品数（与 Worker 校验上限、后台勾选上限一致） */
+export const ANNUAL_SPHERE_MAX_WORKS = 60
+
+export interface AnnualReviewText {
+  navLabel: string
+  bannerAlt: string
+  bannerAria: string
+  bannerTitle: string
+  bannerSubtitle: string
+  bannerCta: string
+  /** 首屏 3D 玻璃年份字 + 滚动标题 */
+  heroCanvasLabel: string
+  heroTitlePrefix: string
+  heroTitleDigitReport: string
+  heroTitleDigitPlan: string
+  heroTitleMiddle: string
+  heroTitleWordReport: string
+  heroTitleWordPlan: string
+  backHome: string
+  sphereTitle: string
+  sphereCount: string
+  sphereLoading: string
+  sphereEmpty: string
+  sphereLoadFailed: string
+  sphereNoWebgl: string
+  sphereListLabel: string
+  adminTitle: string
+  adminDesc: string
+  adminSelected: string
+  adminDefaultNote: string
+  adminSave: string
+  adminSaving: string
+  adminReset: string
+  adminSaved: string
+  adminEmpty: string
+  adminLimit: string
+  adminNeedCover: string
+  /** 年度页顶部导航折叠提示（鼠标移至顶部展开 / 触屏点击展开） */
+  navPeekHint: string
+}
+
+const TEXTS: Record<UiLocale, AnnualReviewText> = {
+  'zh-CN': {
+    navLabel: '年度总结',
+    bannerAlt: 'AcmerdImage 2026 年度总结',
+    bannerAria: '前往 AcmerdImage 2026 年度总结页面',
+    bannerTitle: `${ANNUAL_REVIEW_YEAR} 年度总结`,
+    bannerSubtitle: '回顾这一年走过的每一帧画面',
+    bannerCta: '查看年度总结',
+    heroCanvasLabel: '玻璃质感 3D 年份字：可拖拽旋转，正面为 2026，背面为 2027',
+    heroTitlePrefix: '202',
+    heroTitleDigitReport: '6',
+    heroTitleDigitPlan: '7',
+    heroTitleMiddle: '年度',
+    heroTitleWordReport: '报告',
+    heroTitleWordPlan: '计划',
+    backHome: '返回首页',
+    sphereTitle: '年度作品 · 旋转球体',
+    sphereCount: '{n} 件作品',
+    sphereLoading: '正在加载作品…',
+    sphereEmpty: '暂无可展示的作品（请在后台勾选作品或先发布带封面的作品）',
+    sphereLoadFailed: '作品加载失败，请稍后重试',
+    sphereNoWebgl: '当前浏览器不支持 3D 展示，以下为作品列表：',
+    sphereListLabel: '年度总结作品列表',
+    adminTitle: '年度总结 · 球体展示作品',
+    adminDesc: '勾选要在 /annual 旋转球体上展示的作品（仅已发布且带封面的作品可选）；不勾选则默认展示最新已发布作品。',
+    adminSelected: '已勾选 {n} 件',
+    adminDefaultNote: '当前未勾选：球体自动展示最新已发布且带封面的作品。',
+    adminSave: '保存选择',
+    adminSaving: '保存中…',
+    adminReset: '清空选择（恢复默认）',
+    adminSaved: '已保存',
+    adminEmpty: '暂无已发布且带封面的作品。',
+    adminLimit: '最多只能勾选 {n} 件作品',
+    adminNeedCover: '仅已发布且带封面的作品可在球体展示',
+    navPeekHint: '移至顶部展开导航',
+  },
+  en: {
+    navLabel: 'Annual Review',
+    bannerAlt: `AcmerdImage ${ANNUAL_REVIEW_YEAR} Annual Review`,
+    bannerAria: `Open AcmerdImage ${ANNUAL_REVIEW_YEAR} Annual Review`,
+    bannerTitle: `${ANNUAL_REVIEW_YEAR} Annual Review`,
+    bannerSubtitle: 'Looking back at every frame of the year',
+    bannerCta: 'View Annual Review',
+    heroCanvasLabel: 'Glass 3D year numerals: drag to rotate, 2026 on the front and 2027 on the back',
+    heroTitlePrefix: '202',
+    heroTitleDigitReport: '6',
+    heroTitleDigitPlan: '7',
+    heroTitleMiddle: '\u2009',
+    heroTitleWordReport: 'Annual Report',
+    heroTitleWordPlan: 'Annual Plan',
+    backHome: 'Back to home',
+    sphereTitle: 'Works · Rotating Sphere',
+    sphereCount: '{n} works',
+    sphereLoading: 'Loading works…',
+    sphereEmpty: 'No works to display (select works in admin, or publish works with covers first)',
+    sphereLoadFailed: 'Failed to load works. Please try again later.',
+    sphereNoWebgl: 'Your browser does not support 3D. Here is the work list:',
+    sphereListLabel: 'Annual review works',
+    adminTitle: 'Annual Review · Sphere Works',
+    adminDesc: 'Tick works to show on the /annual rotating sphere (published works with covers only). Leave empty to show the latest published works by default.',
+    adminSelected: '{n} selected',
+    adminDefaultNote: 'Nothing selected: the sphere automatically shows the latest published works with covers.',
+    adminSave: 'Save selection',
+    adminSaving: 'Saving…',
+    adminReset: 'Clear selection (use default)',
+    adminSaved: 'Saved',
+    adminEmpty: 'No published works with covers yet.',
+    adminLimit: 'You can select at most {n} works',
+    adminNeedCover: 'Only published works with covers can be shown on the sphere',
+    navPeekHint: 'Move to top for navigation',
+  },
+}
+
+export function getAnnualReviewText(locale: UiLocale): AnnualReviewText {
+  return TEXTS[locale] ?? TEXTS['zh-CN']
+}

@@ -143,3 +143,236 @@
     transform: none;
   }
 }
+
+/* ==========================================================================
+   Annual Review（/annual 临时活动页）— 黑底流光背景
+   仅被 src/features/annual-review 使用；移除该功能时可整段删除。
+   ========================================================================== */
+.annual-page {
+  background:
+    radial-gradient(96% 56% at 50% -8%, rgba(48, 74, 170, 0.34), transparent 64%),
+    #03040a;
+}
+.annual-aurora {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.annual-aurora__glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.6;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+.annual-aurora__glow--a {
+  top: -24vw;
+  left: -14vw;
+  width: 64vw;
+  height: 52vw;
+  background: radial-gradient(circle at 42% 42%, rgba(72, 112, 255, 0.62), rgba(62, 44, 190, 0.22) 48%, transparent 72%);
+  animation: annual-drift-a 24s ease-in-out infinite alternate;
+}
+.annual-aurora__glow--b {
+  top: 5vh;
+  right: -22vw;
+  width: 58vw;
+  height: 58vw;
+  background: radial-gradient(circle at 50% 50%, rgba(128, 84, 255, 0.5), rgba(255, 72, 168, 0.13) 46%, transparent 72%);
+  animation: annual-drift-b 30s ease-in-out infinite alternate;
+}
+.annual-aurora__glow--c {
+  top: 58vh;
+  left: 6vw;
+  width: 74vw;
+  height: 48vw;
+  background: radial-gradient(circle at 50% 50%, rgba(24, 120, 224, 0.32), rgba(40, 60, 200, 0.1) 50%, transparent 72%);
+  animation: annual-drift-c 34s ease-in-out infinite alternate;
+}
+.annual-aurora__beam {
+  --annual-tilt: -14deg;
+  position: absolute;
+  left: -34%;
+  width: 168%;
+  height: 15vh;
+  border-radius: 9999px;
+  filter: blur(34px);
+  opacity: 0;
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  animation: annual-beam 16s linear infinite;
+}
+.annual-aurora__beam--1 {
+  top: 12vh;
+  background: linear-gradient(90deg, transparent 0%, rgba(84, 128, 255, 0.04) 22%, rgba(150, 190, 255, 0.42) 48%, rgba(190, 150, 255, 0.3) 62%, transparent 88%);
+  animation-duration: 15s;
+  animation-delay: -4s;
+}
+.annual-aurora__beam--2 {
+  --annual-tilt: -8deg;
+  top: 40vh;
+  height: 9vh;
+  filter: blur(26px);
+  background: linear-gradient(90deg, transparent 0%, rgba(110, 220, 255, 0.06) 26%, rgba(200, 236, 255, 0.36) 50%, rgba(120, 120, 255, 0.26) 64%, transparent 86%);
+  animation-duration: 21s;
+  animation-delay: -11s;
+}
+.annual-aurora__beam--3 {
+  --annual-tilt: -18deg;
+  top: 68vh;
+  height: 19vh;
+  background: linear-gradient(90deg, transparent 0%, rgba(120, 90, 255, 0.05) 24%, rgba(120, 160, 255, 0.28) 48%, rgba(90, 220, 255, 0.2) 60%, transparent 86%);
+  animation-duration: 27s;
+  animation-delay: -18s;
+}
+.annual-aurora__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(125% 85% at 50% 42%, transparent 52%, rgba(3, 4, 10, 0.42) 100%);
+}
+/* 细亮流光丝：在柔光带之上划出几道更锐利的移动光线 */
+.annual-aurora__streak {
+  --annual-tilt: -16deg;
+  position: absolute;
+  left: -22%;
+  width: 144%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent 0%, rgba(160, 200, 255, 0) 18%, rgba(200, 225, 255, 0.5) 45%, rgba(255, 255, 255, 0.85) 52%, rgba(170, 190, 255, 0.32) 62%, transparent 84%);
+  filter: drop-shadow(0 0 8px rgba(130, 170, 255, 0.8));
+  opacity: 0;
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  animation: annual-streak 17s ease-in-out infinite;
+}
+.annual-aurora__streak--1 {
+  top: 27vh;
+  animation-delay: -6s;
+}
+.annual-aurora__streak--2 {
+  --annual-tilt: -10deg;
+  top: 52vh;
+  animation-duration: 23s;
+  animation-delay: -15s;
+}
+@keyframes annual-streak {
+  0% { transform: translate3d(-30%, 0, 0) rotate(var(--annual-tilt)); opacity: 0; }
+  20% { opacity: 0.72; }
+  55% { opacity: 0.5; }
+  100% { transform: translate3d(30%, var(--annual-bob-y, 3vh), 0) rotate(var(--annual-tilt)); opacity: 0; }
+}
+@keyframes annual-drift-a {
+  from { transform: translate3d(-4%, -2%, 0) scale(1) rotate(0deg); }
+  to { transform: translate3d(7%, 5%, 0) scale(1.14) rotate(16deg); }
+}
+@keyframes annual-drift-b {
+  from { transform: translate3d(5%, -4%, 0) scale(1.05) rotate(0deg); }
+  to { transform: translate3d(-7%, 6%, 0) scale(0.94) rotate(-14deg); }
+}
+@keyframes annual-drift-c {
+  from { transform: translate3d(-5%, 4%, 0) scale(1) rotate(0deg); }
+  to { transform: translate3d(8%, -6%, 0) scale(1.12) rotate(10deg); }
+}
+@keyframes annual-beam {
+  0% { transform: translate3d(-26%, 0, 0) rotate(var(--annual-tilt)); opacity: 0; }
+  16% { opacity: 0.85; }
+  55% { opacity: 0.6; }
+  100% { transform: translate3d(26%, var(--annual-bob-y, 4vh), 0) rotate(var(--annual-tilt)); opacity: 0; }
+}
+
+/* ---------- 横幅变体：3:2 小容器适配（覆盖首页横幅叠加层） ----------
+   尺寸全部改为相对横幅容器的 %（原页面版 vw/vh 在小容器里会失衡）；
+   光带位置/不透明度加大，保证横幅图加载成功后也能透出明显流动的光。
+   根节点 --annual-bob-y 供上方 annual-beam / annual-streak keyframes 读取，
+   不设置时回落原 vh 值，因此页面版行为完全不变。 */
+.annual-aurora--banner {
+  position: absolute;
+  --annual-bob-y: 4px;
+  border-radius: inherit;
+  mix-blend-mode: screen;
+}
+.annual-aurora--banner .annual-aurora__glow {
+  filter: blur(36px);
+  opacity: 0.85;
+}
+.annual-aurora--banner .annual-aurora__glow--a {
+  top: -32%;
+  left: -8%;
+  width: 58%;
+  height: 95%;
+}
+.annual-aurora--banner .annual-aurora__glow--b {
+  top: -18%;
+  right: -10%;
+  width: 52%;
+  height: 105%;
+}
+.annual-aurora--banner .annual-aurora__glow--c {
+  top: 34%;
+  left: 14%;
+  width: 64%;
+  height: 90%;
+}
+.annual-aurora--banner .annual-aurora__beam {
+  left: -34%;
+  width: 168%;
+  height: 26%;
+  filter: blur(18px);
+}
+.annual-aurora--banner .annual-aurora__beam--1 {
+  top: 8%;
+  height: 26%;
+  filter: blur(20px);
+}
+.annual-aurora--banner .annual-aurora__beam--2 {
+  top: 38%;
+  height: 15%;
+  filter: blur(14px);
+}
+.annual-aurora--banner .annual-aurora__beam--3 {
+  top: 64%;
+  height: 30%;
+}
+.annual-aurora--banner .annual-aurora__streak {
+  left: -22%;
+  width: 144%;
+  height: 1.5px;
+}
+.annual-aurora--banner .annual-aurora__streak--1 {
+  top: 30%;
+}
+.annual-aurora--banner .annual-aurora__streak--2 {
+  top: 62%;
+}
+.annual-aurora--banner .annual-aurora__vignette {
+  background: radial-gradient(120% 95% at 50% 50%, transparent 62%, rgba(3, 4, 10, 0.28) 100%);
+}
+
+/* 横幅 hover 光标跟随聚光：--spot-x / --spot-y 由 AnnualReviewBanner 在 pointermove 写入 */
+.annual-banner-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(140, 180, 255, 0.14) 28%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+}
+.group:hover .annual-banner-spotlight,
+.group:focus-visible .annual-banner-spotlight {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .annual-aurora--banner .annual-aurora__glow,
+  .annual-aurora--banner .annual-aurora__beam,
+  .annual-aurora--banner .annual-aurora__streak {
+    animation-duration: 60s;
+  }
+}

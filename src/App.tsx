@@ -4,6 +4,7 @@ import { AuthProvider } from '@/features/auth/AuthProvider'
 import { AppShell } from '@/components/layout/AppShell'
 import { AdminLayout } from '@/components/layout/AdminLayout'
 import { RequireAuth, RequireRole } from '@/components/guards'
+import { ANNUAL_REVIEW_PATH } from '@/features/annual-review/config'
 
 // Phase 9 D3：路由级代码分割。AuthProvider / 布局 / Guard 保持 eager，
 // 保证顺序 Auth → Guard → Lazy Page（不会"先渲染页面再发现无权限"）。
@@ -16,6 +17,11 @@ const CollectionDetailPage = lazy(() =>
 )
 const SchedulePage = lazy(() => import('@/routes/pages/SchedulePage').then((m) => ({ default: m.SchedulePage })))
 const ProfilePage = lazy(() => import('@/routes/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+
+// 年度总结（临时活动页；快速移除方式见 src/features/annual-review/README.md）
+const AnnualReviewPage = lazy(() =>
+  import('@/features/annual-review/AnnualReviewPage').then((m) => ({ default: m.AnnualReviewPage })),
+)
 
 // V1.9.0 P0-5：auth / error 页也懒加载，从主包剥离（多数用户首访不进这些页）
 const LoginPage = lazy(() => import('@/routes/pages/LoginPage').then((m) => ({ default: m.LoginPage })))
@@ -56,6 +62,7 @@ export default function App() {
             <Route path="/asset/:slug" element={<AssetDetailPage />} />
             <Route path="/collection/:slug" element={<CollectionDetailPage />} />
             <Route path="/schedule" element={<SchedulePage />} />
+            <Route path={ANNUAL_REVIEW_PATH} element={<AnnualReviewPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />

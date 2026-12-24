@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Spinner } from '@/components/spinner'
 import { cn } from '@/lib/utils'
+import { AdminAnnualReviewCard, ANNUAL_REVIEW_ENABLED } from '@/features/annual-review'
 
 function formatBytes(n: number): string {
   if (!Number.isFinite(n) || n < 0) return '—'
@@ -481,6 +482,8 @@ export function AdminDashboardPage() {
           <PlatformControlsCard />
 
           <BrandingCard />
+
+          {ANNUAL_REVIEW_ENABLED && <AdminAnnualReviewCard />}
 
           <Card>
             <CardHeader>
