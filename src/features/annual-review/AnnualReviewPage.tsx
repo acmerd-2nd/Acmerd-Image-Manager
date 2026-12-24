@@ -20,6 +20,9 @@ const VisualEvolutionSection = lazy(() =>
 const NextChapterSection = lazy(() =>
   import('./NextChapterSection').then((m) => ({ default: m.NextChapterSection })),
 )
+const GamePortalSection = lazy(() =>
+  import('./GamePortalSection').then((m) => ({ default: m.GamePortalSection })),
+)
 
 /**
  * 年度总结页（/annual）—— 整页黑底流光背景。
@@ -108,6 +111,11 @@ export function AnnualReviewPage() {
           </Button>
         </footer>
       </div>
+
+      {/* 最底部彩蛋入口：3D 小游戏「紫禁城 · 寻图记」 */}
+      <Suspense fallback={null}>
+        <GamePortalSection />
+      </Suspense>
     </div>
   )
 }
