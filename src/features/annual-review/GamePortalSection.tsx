@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from 'react'
-import { Gamepad2, Sparkles, ArrowUpRight } from 'lucide-react'
+import { Gamepad2, ArrowUpRight } from 'lucide-react'
 import { useLocale } from '@/i18n'
 import frogPosterUrl from './game/assets/frog-portal-poster.webp'
 
@@ -118,16 +118,12 @@ export function GamePortalSection() {
 
         <div className="relative grid items-center gap-8 px-6 py-10 sm:px-10 sm:py-14 lg:grid-cols-[1fr_290px] lg:gap-10">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-400/10 px-3.5 py-1.5 text-xs font-medium text-amber-100">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              <span className="font-mono tracking-[0.16em]">{isEn ? 'BONUS LEVEL · 3D GAME' : '彩蛋关卡 · 网页 3D 小游戏'}</span>
-            </div>
-
-            <h3 className="mt-5 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
-              {isEn ? 'Black Myth · ' : '黑神话·'}
+            <h3 className="text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
+              {isEn ? 'I Laid ' : '我在故宫铺设'}
               <span className="bg-gradient-to-r from-amber-200 via-yellow-200 to-sky-200 bg-clip-text text-transparent">
-                {isEn ? 'Naiwa' : '奶蛙'}
+                {isEn ? 'Solar Panels' : '太阳能板'}
               </span>
+              {isEn ? ' in the Forbidden City' : ''}
             </h3>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
