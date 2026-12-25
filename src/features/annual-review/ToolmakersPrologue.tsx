@@ -6,9 +6,10 @@ import toolmakersBubbleUrl from './assets/toolmakers-bubble.webp'
 /**
  * 年度总结「序章 / THE TOOLMAKERS」（位于 YearGlassHero 之后、SCENE 01 之前）
  * - 定位：五幕故事正式开始前的历史引子（文字过场，不占 SCENE 编号、不增加第六幕）。
- * - 交互：原生文档滚动 + sticky 舞台（不劫持滚轮）；随滚动从左到右依次点亮 4 个进化角色
- *   （对齐叠加同源图层 + 羽化蒙版，不切断长矛杆与脚部），末角色点亮后漫画气泡弹出，再自然交棒给 SCENE 01。
- * - 减少动效（prefers-reduced-motion）：退化为全点亮静态图文顺序排版。
+ * - 交互：原生文档滚动 + sticky 舞台（不劫持滚轮）；4 个进化角色未出现时完全透明（无剪影底图），
+ *   随滚动从左到右一个个从全透明淡入到原色清晰（对齐叠加同源图层 + 羽化蒙版，不切断长矛杆与脚部），
+ *   末角色完全显示后漫画气泡弹出，再自然交棒给 SCENE 01。
+ * - 减少动效（prefers-reduced-motion）：退化为全部显示静态图文顺序排版。
  * - 自包含移除：删除本文件与两张 toolmakers-*.webp，并移除 AnnualReviewPage.tsx 中对应 lazy 与 Suspense 块。
  */
 
@@ -115,87 +116,81 @@ function EvolutionStrip({
   bubbleT: number
   staticFull?: boolean
 }) {
-  const allLit = staticFull || lit.every((v) => v > 0.98)
-  return (
-    <div className="relative mx-auto w-full max-w-[540px] md:max-w-none" style={{ aspectRatio: '2496 / 1664' }}>
-      {/* 环境底光：随点亮数量与冷色推进 */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-[-8%] rounded-full bg-[radial-gradient(55%_45%_at_50%_65%,rgba(251,191,36,0.14)_0%,rgba(56,189,248,0.10)_52%,transparent_78%)]"
-        style={{ opacity: staticFull ? 1 : 0.25 + 0.75 * (lit[0] + lit[1] + lit[2] + lit[3]) / 4 }}
-      />
-
-      {/* 地面角色聚光 */}
-      {!staticFull &&
-        CHAR_GLOW_X.map((x, i) => (
-          <div
-            key={i}
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 h-[26%] w-[30%] -translate-x-1/2 rounded-full blur-md"
-            style={{
-              left: `${x}%`,
-              background:
-                i < 3
-                  ? 'radial-gradient(closest-side, rgba(251,191,36,0.34), rgba(251,191,36,0.06) 60%, transparent)'
-                  : 'radial-gradient(closest-side, rgba(56,189,248,0.36), rgba(56,189,248,0.07) 60%, transparent)',
-              opacity: lit[i],
-            }}
-          />
-        ))}
-
-      {/* 底层：未点亮时的灰调暗影剪影 */}
-      {!staticFull && (
+  if (staticFull) {
+    return (
+      <div className="relative mx-auto w-full max-w-[540px] md:max-w-none" style={{ aspectRatio: '2496 / 1664' }}>
         <img
           src={evolutionStripUrl}
+          alt={COPY_ZH_ALT}
+          draggable={false}
+          className="absolute inset-0 block h-full w-full select-none"
+        />
+        <img
+          src={toolmakersBubbleUrl}
           alt=""
           aria-hidden="true"
           draggable={false}
-          className="absolute inset-0 block h-full w-full select-none"
+          className="pointer-events-none absolute select-none"
           style={{
-            opacity: 0.36,
-            filter: 'grayscale(0.95) brightness(0.6) contrast(0.95)',
+            left: `${(955 / 2496) * 100}%`,
+            top: `${(55 / 1664) * 100}%`,
+            width: `${(1215 / 2496) * 100}%`,
+            filter: 'drop-shadow(0 10px 24px rgba(0,0,0,0.45))',
           }}
         />
-      )}
+      </div>
+    )
+  }
 
-      {/* 各角色点亮层（全部点亮后由完整原色层收口，彻底消除接缝） */}
-      {!allLit &&
-        CHAR_MASKS.map((mask, i) => {
-          const a = staticFull ? 1 : smooth(clamp01(lit[i]))
-          if (a <= 0.002) return null
-          return (
-            <img
-              key={i}
-              src={evolutionStripUrl}
-              alt=""
-              aria-hidden="true"
-              draggable={false}
-              className="absolute inset-0 block h-full w-full select-none will-change-[opacity]"
-              style={{
-                opacity: a,
-                WebkitMaskImage: mask,
-                maskImage: mask,
-                filter:
-                  i < 3
-                    ? `brightness(${lerp(0.85, 1.06, a).toFixed(3)}) drop-shadow(0 0 22px rgba(251,191,36,${(0.24 * a).toFixed(3)}))`
-                    : `brightness(${lerp(0.85, 1.06, a).toFixed(3)}) drop-shadow(0 0 26px rgba(56,189,248,${(0.3 * a).toFixed(3)}))`,
-              }}
-            />
-          )
-        })}
+  const avg = (lit[0] + lit[1] + lit[2] + lit[3]) / 4
+  return (
+    <div className="relative mx-auto w-full max-w-[540px] md:max-w-none" style={{ aspectRatio: '2496 / 1664' }}>
+      {/* 极淡环境底光：随已显示角色数量渐强（未显示任何角色时为 0） */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-[-8%] rounded-full bg-[radial-gradient(55%_45%_at_50%_65%,rgba(251,191,36,0.12)_0%,rgba(56,189,248,0.09)_52%,transparent_78%)]"
+        style={{ opacity: avg }}
+      />
 
-      {(staticFull || allLit) && (
-        <img
-          src={evolutionStripUrl}
-          alt={staticFull ? COPY_ZH_ALT : ''}
-          aria-hidden={!staticFull}
-          draggable={false}
-          className="absolute inset-0 block h-full w-full select-none"
-          style={{ opacity: 1 }}
+      {/* 角色脚下微光（跟随各角色自身透明度，未出现时完全不可见） */}
+      {CHAR_GLOW_X.map((x, i) => (
+        <div
+          key={i}
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 h-[24%] w-[30%] -translate-x-1/2 rounded-full blur-md"
+          style={{
+            left: `${x}%`,
+            background:
+              i < 3
+                ? 'radial-gradient(closest-side, rgba(251,191,36,0.26), transparent 72%)'
+                : 'radial-gradient(closest-side, rgba(56,189,248,0.28), transparent 72%)',
+            opacity: smooth(clamp01(lit[i])) * 0.7,
+          }}
         />
-      )}
+      ))}
 
-      {/* 漫画气泡（最后一个人点亮完成后弹出，缩放原点对准气泡尾巴） */}
+      {/* 4 个角色层：未出现时完全不渲染（100% 透明），随滚动从全透明淡入到清晰原色 */}
+      {CHAR_MASKS.map((mask, i) => {
+        const a = smooth(clamp01(lit[i]))
+        if (a <= 0.002) return null
+        return (
+          <img
+            key={i}
+            src={evolutionStripUrl}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="absolute inset-0 block h-full w-full select-none will-change-[opacity]"
+            style={{
+              opacity: a,
+              WebkitMaskImage: mask,
+              maskImage: mask,
+            }}
+          />
+        )
+      })}
+
+      {/* 漫画气泡（最后一个人完全显示后弹出，缩放原点对准气泡尾巴） */}
       <img
         src={toolmakersBubbleUrl}
         alt=""
@@ -206,11 +201,11 @@ function EvolutionStrip({
           left: `${(955 / 2496) * 100}%`,
           top: `${(55 / 1664) * 100}%`,
           width: `${(1215 / 2496) * 100}%`,
-          opacity: staticFull ? 1 : smooth(bubbleT),
+          opacity: smooth(bubbleT),
           transformOrigin: '78% 100%',
           transform: `translate3d(0, ${((1 - bubbleT) * 12).toFixed(2)}px, 0) scale(${lerp(0.86, 1, smooth(bubbleT)).toFixed(3)})`,
           filter: 'drop-shadow(0 10px 24px rgba(0,0,0,0.45))',
-          visibility: staticFull || bubbleT > 0.004 ? 'visible' : 'hidden',
+          visibility: bubbleT > 0.004 ? 'visible' : 'hidden',
         }}
       />
     </div>
