@@ -220,6 +220,31 @@ export async function getWallCollectionIds(): Promise<string[]> {
  * - 每个资产取一个已发布语言（优先 en，避免多语言同构图重复铺满整墙），拉取其下全部 ready 图片；
  * - 按资产 sort_order 优先、图片 sort_order 其次做跨资产轮询混排，避免整列都是同一个资产。
  */
+export interface WallProjectItem {
+  id: string
+  slug: string
+  name: string
+}
+
+/**
+ * 作品墙对应的项目（资产）序列，供详情页「NEXT PROJECT」连续浏览：
+ * - 优先取后台勾选的作品墙资产集（按 sort_order 排序）；
+ * - 若后台未勾选资产集，则退化为全部已发布作品，保证详情页闭环入口依然可用。
+ */
+export async function listWallProjects(): Promise<WallProjectItem[]> {
+  const ids = await getWallCollectionIds()
+  let query = supabase
+    .from('published_assets')
+    .select('id, name, slug')
+    .order('sort_order', { ascending: true })
+    .limit(200)
+  if (ids.length > 0) query = query.in('collection_id', ids)
+  const { data, error } = await query
+  if (error) throw new Error(error.message)
+  const rows = (data ?? []) as Array<{ id: string; name: string; slug: string }>
+  return rows.map((r) => ({ id: r.id, slug: r.slug, name: r.name }))
+}
+
 export async function listWallImages(collectionIds?: string[]): Promise<WallImageItem[]> {
   const ids = collectionIds ?? (await getWallCollectionIds())
   if (ids.length === 0) return []

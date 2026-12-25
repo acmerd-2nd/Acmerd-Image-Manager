@@ -130,12 +130,13 @@ export class SoundSynth {
   private ensure(): AudioContext | null {
     if (this.muted) return null
     try {
+      if (this.ctx && this.ctx.state === 'closed') this.ctx = null
       if (!this.ctx) {
         const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
         if (!Ctor) return null
         this.ctx = new Ctor()
       }
-      if (this.ctx.state === 'suspended') void this.ctx.resume()
+      if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {})
       return this.ctx
     } catch {
       return null
@@ -191,8 +192,15 @@ export class SoundSynth {
   }
 
   dispose() {
-    if (this.ctx) void this.ctx.close().catch(() => {})
+    const ctx = this.ctx
     this.ctx = null
+    if (ctx && ctx.state !== 'closed') {
+      try {
+        void ctx.close().catch(() => {})
+      } catch {
+        // 已关闭的 AudioContext 重复 close 可能同步抛 InvalidStateError，静默忽略
+      }
+    }
   }
 }
 

@@ -13,7 +13,7 @@ import {
 } from './config'
 import { listWallImages, type SphereWork, type WallImageItem } from './api'
 import { getMotionControl } from './motionControl'
-import { ArtworkWall } from './ArtworkWall'
+import { ArtworkWall, clearWallResume } from './ArtworkWall'
 import { SphereHandsBackdrop } from './SphereHandsBackdrop'
 
 /**
@@ -589,10 +589,13 @@ export function ArtworkSphere({
   works,
   text,
   onOpen,
+  initialWallRestore,
 }: {
   works: SphereWork[]
   text: AnnualReviewText
   onOpen: (work: SphereWork) => void
+  /** 从作品详情返回时恢复已展开的作品墙及各列偏移 */
+  initialWallRestore?: { offsets?: number[] }
 }) {
   const webgl = useMemo(() => supportsWebGL(), [])
   const spinRef = useRef<RotationState>({
@@ -611,11 +614,26 @@ export function ArtworkSphere({
 
   // ---- 长按 3 秒炸开 → 作品墙状态（收回时进入 retracting 反向动画） ----
   const boxRef = useRef<HTMLDivElement>(null)
-  const explodeRef = useRef(0)
-  const [wallMode, setWallMode] = useState<'closed' | 'exploding' | 'open' | 'retracting'>('closed')
+  const explodeRef = useRef(initialWallRestore ? 1 : 0)
+  const [wallMode, setWallMode] = useState<'closed' | 'exploding' | 'open' | 'retracting'>(
+    initialWallRestore ? 'open' : 'closed',
+  )
   const [wallItems, setWallItems] = useState<WallImageItem[]>([])
-  const [wallLoading, setWallLoading] = useState(false)
+  const [wallLoading, setWallLoading] = useState(Boolean(initialWallRestore))
+  const [resumeOffsets, setResumeOffsets] = useState<number[] | undefined>(initialWallRestore?.offsets)
   const explodeRafRef = useRef<number | null>(null)
+
+  // 详情页返回恢复：直接以 open 态挂载，拉取作品墙图片（不用重新长按/等炸开动画）
+  useEffect(() => {
+    if (!initialWallRestore) return
+    let cancelled = false
+    listWallImages()
+      .then((rows) => { if (!cancelled) setWallItems(rows) })
+      .catch(() => { if (!cancelled) setWallItems([]) })
+      .finally(() => { if (!cancelled) setWallLoading(false) })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const [holdVisible, setHoldVisible] = useState(false)
   const [holdPoint, setHoldPoint] = useState({ x: 0, y: 0 })
@@ -639,6 +657,8 @@ export function ArtworkSphere({
   const startExplode = useCallback(() => {
     cancelHold()
     if (wallMode !== 'closed') return
+    clearWallResume()
+    setResumeOffsets(undefined)
     if (timerRef.current) window.clearTimeout(timerRef.current)
     if (explodeRafRef.current !== null) {
       cancelAnimationFrame(explodeRafRef.current)
@@ -682,6 +702,8 @@ export function ArtworkSphere({
   const closeWall = useCallback(() => {
     cancelHold()
     if (wallMode === 'closed' || wallMode === 'retracting') return
+    clearWallResume()
+    setResumeOffsets(undefined)
     if (explodeRafRef.current !== null) {
       cancelAnimationFrame(explodeRafRef.current)
       explodeRafRef.current = null
@@ -904,6 +926,7 @@ export function ArtworkSphere({
             loading={wallLoading}
             text={text}
             onClose={closeWall}
+            initialOffsets={resumeOffsets}
           />
 
           {/* 底部交互提示胶囊：提示长按 + 提供一键直达按钮 */}

@@ -3,6 +3,7 @@ import { useLocale } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { getNarrativeCopy, type NarrativeBlock, type NarrativeSceneCopy } from './narrativeCopy'
 import einsteinMascotUrl from './assets/einstein-mascot.webp'
+import masterYiSwordUrl from './assets/master-yi-sword.webp'
 
 /**
  * 年度总结第一模块：五幕滚动叙事「AI来了，设计师的价值还剩下什么？」
@@ -55,6 +56,10 @@ const NARRATIVE_CSS = `
 .an-einstein-fade {
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 44%, rgba(0,0,0,0.62) 63%, rgba(0,0,0,0.2) 82%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 0%, #000 44%, rgba(0,0,0,0.62) 63%, rgba(0,0,0,0.2) 82%, transparent 100%);
+}
+.an-master-fade {
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 46%, rgba(0,0,0,0.62) 64%, rgba(0,0,0,0.2) 82%, transparent 97%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 46%, rgba(0,0,0,0.62) 64%, rgba(0,0,0,0.2) 82%, transparent 97%);
 }
 @media (prefers-reduced-motion: reduce) {
   .annual-narrative .an-orbit, .annual-narrative .an-orbit-rev, .annual-narrative .an-breathe { animation: none !important; }
@@ -399,6 +404,42 @@ function EinsteinBackdrop({ visible, fixed = false }: { visible: boolean; fixed?
   )
 }
 
+/** 第五幕 SCENE 05「真正的大师」：易大师角色挥剑立于右侧背景，下半渐隐，随滚动渐显/渐隐 */
+function MasterBackdrop({ lp }: { lp: number }) {
+  const inT = smooth(range(lp, 0.03, 0.34))
+  const outT = 1 - smooth(range(lp, 0.82, 0.97))
+  const vis = inT * outT
+  const driftX = lerp(26, -26, lp)
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 flex items-center justify-end overflow-hidden">
+      <div className="relative mr-[-16%] w-[min(88vw,380px)] sm:mr-[-4%] sm:w-[min(56vw,560px)] lg:mr-[-1%] lg:w-[min(44vw,640px)]">
+        {/* 剑气黄绿环境光晕 */}
+        <div
+          className="absolute inset-[-14%] rounded-full bg-[radial-gradient(closest-side,rgba(190,242,100,0.18),rgba(52,211,153,0.09)_52%,transparent_100%)]"
+          style={{ opacity: vis }}
+        />
+        <div
+          className="will-change-transform"
+          style={{
+            transform: `translate3d(${(lerp(70, 0, inT) + driftX).toFixed(1)}px, ${lerp(48, 0, inT).toFixed(1)}px, 0) scale(${lerp(0.9, 1, inT).toFixed(3)})`,
+          }}
+        >
+          <img
+            src={masterYiSwordUrl}
+            alt=""
+            draggable={false}
+            className="an-master-fade relative block h-auto w-full select-none"
+            style={{
+              opacity: vis * 0.95,
+              filter: `blur(${lerp(12, 0, inT).toFixed(2)}px) drop-shadow(0 18px 40px rgba(0,0,0,0.45))`,
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function renderSceneStage(
   index: number,
   scene: NarrativeSceneCopy,
@@ -446,7 +487,7 @@ function renderSceneStage(
     body = (
       <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-5 text-center">
         <p
-          className="text-balance bg-gradient-to-b from-white to-white/75 bg-clip-text text-[25px] font-semibold leading-[1.4] tracking-tight text-transparent sm:text-5xl"
+          className="text-balance bg-gradient-to-b from-white to-white/85 bg-clip-text text-[25px] font-semibold leading-[1.4] tracking-tight text-transparent drop-shadow-[0_3px_20px_rgba(3,4,10,0.95)] sm:text-5xl"
           style={{
             opacity: bigOpacity,
             visibility: bigOpacity > 0.004 ? 'visible' : 'hidden',
@@ -464,7 +505,7 @@ function renderSceneStage(
                 key={i}
                 className={cn(
                   'leading-[1.85]',
-                  block.kind === 'lead' ? 'text-base font-medium text-white/85 sm:text-lg' : 'text-sm text-white/55 sm:text-base',
+                  block.kind === 'lead' ? 'text-base font-medium text-white/90 drop-shadow-[0_2px_12px_rgba(3,4,10,0.95)] sm:text-lg' : 'text-sm text-white/70 drop-shadow-[0_2px_10px_rgba(3,4,10,0.95)] sm:text-base',
                 )}
                 style={{ opacity, transform: `translate3d(0, ${lerp(14, 0, itemIn).toFixed(1)}px, 0)` }}
               >
@@ -539,7 +580,14 @@ function renderSceneStage(
     >
       {index === 1 && <CollapseField lp={lp} />}
       {index === 2 && <AmplifierOrb lp={lp} />}
+      {index === 2 && scene.sideJoke && (
+        <div className="pointer-events-none absolute bottom-20 right-5 z-20 rotate-3 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-right backdrop-blur-sm sm:bottom-24 sm:right-10 lg:bottom-24 lg:right-16">
+          <p className="text-xs font-medium text-white/55 sm:text-sm">{scene.sideJoke.text}</p>
+          <p className="mt-0.5 font-mono text-[9px] tracking-widest text-white/30 sm:text-[10px]">{scene.sideJoke.note}</p>
+        </div>
+      )}
       {index === 3 && <EinsteinBackdrop visible={Boolean(einstein?.active) && beat0Visible} />}
+      {index === 4 && <MasterBackdrop lp={lp} />}
       {body}
     </div>
   )
@@ -559,6 +607,9 @@ function NarrativeStatic({
       {copy.scenes.map((scene, si) => (
         <article key={scene.code} className="space-y-6">
           <SceneHeader scene={scene} index={si} />
+          {si === 4 && (
+            <img src={masterYiSwordUrl} alt="" draggable={false} className="an-master-fade mx-auto block h-auto w-full max-w-md select-none" />
+          )}
           {si === 0 ? (
             <div className="space-y-5 text-center">
               {scene.beats[0].blocks.map((b, i) => renderBlock(b, i))}

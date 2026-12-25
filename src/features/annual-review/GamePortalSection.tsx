@@ -102,11 +102,27 @@ export function GamePortalSection() {
     void import('./game/AnnualGame')
   }
 
+  const enterGame = () => {
+    preloadGame()
+    setOpen(true)
+  }
+
   return (
     <section className="relative z-10 mx-auto mt-10 w-full max-w-6xl px-4 pb-16 sm:mt-14 sm:px-6 sm:pb-24" aria-label="故宫寻图 3D 小游戏入口">
       <div
+        role="button"
+        tabIndex={0}
+        aria-label={isEn ? 'Enter the 3D game world' : '进入 3D 小游戏「我在故宫铺设太阳能板」'}
         onMouseEnter={preloadGame}
-        className="group relative overflow-hidden rounded-[32px] border border-amber-300/25 bg-[#0d1326] shadow-[0_30px_100px_rgba(0,0,0,0.6)] transition-shadow hover:shadow-[0_30px_110px_rgba(251,191,36,0.14)]"
+        onClick={enterGame}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            enterGame()
+          }
+        }}
+        className="group relative cursor-pointer overflow-hidden rounded-[32px] border border-amber-300/25 bg-[#0d1326] shadow-[0_30px_100px_rgba(0,0,0,0.6)] transition-shadow hover:border-amber-300/45 hover:shadow-[0_30px_110px_rgba(251,191,36,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60"
       >
         {/* 背景像素故宫天际线 */}
         <div className="pointer-events-none absolute bottom-0 right-0 hidden h-[92%] w-[58%] opacity-95 md:block">
@@ -118,6 +134,7 @@ export function GamePortalSection() {
 
         <div className="relative grid items-center gap-8 px-6 py-10 sm:px-10 sm:py-14 lg:grid-cols-[1fr_290px] lg:gap-10">
           <div className="max-w-2xl">
+            <p className="mb-3 font-mono text-[10px] tracking-[0.34em] text-amber-200/65 sm:text-xs">EXTRA CHAPTER</p>
             <h3 className="text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
               {isEn ? 'I Laid ' : '我在故宫铺设'}
               <span className="bg-gradient-to-r from-amber-200 via-yellow-200 to-sky-200 bg-clip-text text-transparent">
@@ -129,8 +146,9 @@ export function GamePortalSection() {
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <button
                 type="button"
+                tabIndex={-1}
                 onMouseEnter={preloadGame}
-                onClick={() => { preloadGame(); setOpen(true) }}
+                onClick={(e) => { e.stopPropagation(); enterGame() }}
                 className="group/btn inline-flex items-center gap-3 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 px-7 py-4 text-base font-bold text-slate-950 shadow-[0_12px_40px_rgba(251,191,36,0.35)] transition hover:scale-[1.03] hover:shadow-[0_16px_52px_rgba(251,191,36,0.5)] active:scale-[0.99]"
               >
                 <Gamepad2 className="h-5 w-5 transition-transform group-hover/btn:rotate-12" />

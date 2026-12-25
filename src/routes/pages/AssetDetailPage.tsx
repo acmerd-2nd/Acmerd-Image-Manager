@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Check, CheckCheck, Download, DownloadCloud, Image as ImageIcon, ListChecks, Lock, Tag as TagIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CheckCheck, Download, DownloadCloud, Image as ImageIcon, ListChecks, Lock, Tag as TagIcon } from 'lucide-react'
 import {
   getPublishedAssetBySlug,
   imageSrcOf,
@@ -40,6 +40,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/spinner'
 import { cn } from '@/lib/utils'
 import { useBreadcrumbTrail, type Crumb } from '@/components/Breadcrumbs'
+import { listWallProjects, type WallProjectItem } from '@/features/annual-review/api'
 
 const MAX_ZIP = 30
 
@@ -54,7 +55,8 @@ export function AssetDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const { session } = useAuth()
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
+  const isEn = locale === 'en'
 
   const [asset, setAsset] = useState<PublishedAssetRow | null>(null)
   const [languages, setLanguages] = useState<AssetLanguageRow[] | null>(null)
@@ -104,9 +106,9 @@ export function AssetDetailPage() {
   const [selectionMode, setSelectionMode] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
-  // V1.6.0-B：预览 → V1.10 改为存「所属分组的图片列表 + 组内索引」。
-  // 图库按 主副图 / A+ / 品牌故事 分组后，Lightbox 整组 ←/→ 只在点击所在分组内翻页；
-  // null = 未打开。切语言时整个预览重置。
+  // V1.6.0-B：预览 → V1.10「组内翻页」→ V1.11（Owner 2026-11-12 解冻裁决）改为
+  // 存「当前语言全部图片 + 全局索引」：点开任意一张即可左右翻完该语言下所有图，
+  // 不再受 主副图 / A+ / 品牌故事 分组边界限制。null = 未打开；切语言时整个预览重置。
   const [preview, setPreview] = useState<{ images: ImageRow[]; index: number } | null>(null)
   const toast = useToast()
 
@@ -127,10 +129,42 @@ export function AssetDetailPage() {
     }
   }, [asset?.collection_id])
 
+  // NEXT PROJECT 连续浏览：切换 slug 时回到页面顶部，避免停留在上一个作品底部
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [slug])
+
+  // 作品浏览闭环：作品墙对应的项目序列（无勾选资产集时退化为全部已发布作品）
+  const [wallProjects, setWallProjects] = useState<WallProjectItem[]>([])
+  useEffect(() => {
+    let cancelled = false
+    listWallProjects()
+      .then((rows) => { if (!cancelled) setWallProjects(rows) })
+      .catch(() => { if (!cancelled) setWallProjects([]) })
+    return () => { cancelled = true }
+  }, [])
+
+  const nextProject = useMemo(() => {
+    if (wallProjects.length === 0) return null
+    const idx = wallProjects.findIndex((p) => p.slug === slug)
+    if (idx === -1) return wallProjects[0]
+    return wallProjects[(idx + 1) % wallProjects.length]
+  }, [wallProjects, slug])
+
+  const goNextProject = useCallback(() => {
+    if (!nextProject) return
+    navigate(`/asset/${nextProject.slug}`)
+  }, [navigate, nextProject])
+
+  const backToWorks = useCallback(() => {
+    navigate('/annual', { state: { restoreWall: true } })
+  }, [navigate])
+
   // 1) 载入资产 + published 语言（固定顺序）
   useEffect(() => {
     if (!slug) return
     let cancelled = false
+    setNotFound(false)
     getPublishedAssetBySlug(slug).then((row) => {
       if (cancelled) return
       if (!row) {
@@ -322,7 +356,13 @@ export function AssetDetailPage() {
     busy,
     costLabel: singleCostLabel,
     onToggle: toggleSelect,
-    onPreview: (group, index) => setPreview({ images: group, index }),
+    // V1.11：把「组内索引」换算成当前语言全部图片中的全局索引，实现跨分组翻页；
+    // ImageFigure 的调用签名保持不变，group 仅用于定位被点击的那张图。
+    onPreview: (group, index) => {
+      const clicked = group[index]
+      const globalIndex = allImgs.findIndex((i) => i.id === clicked?.id)
+      setPreview({ images: allImgs, index: globalIndex >= 0 ? globalIndex : 0 })
+    },
     onDownload: (img) => void onSingleDownload(img),
   }
 
@@ -338,6 +378,15 @@ export function AssetDetailPage() {
           <div className="mt-3 text-xs text-muted-foreground">
             {asset.image_count} {t('asset.images')} · {asset.language_count} {t('asset.languages')}
           </div>
+
+          {/* 浏览闭环入口（顶部轻量版）：BACK TO WORKS / NEXT PROJECT */}
+          <WorkLoopNav
+            nextProject={nextProject && nextProject.slug !== slug ? nextProject : null}
+            isEn={isEn}
+            onBack={backToWorks}
+            onNext={goNextProject}
+            compact
+          />
 
           {/* 标签（Asset 级，点击跳搜索结果） */}
           {assetTags.length > 0 && (
@@ -526,6 +575,14 @@ export function AssetDetailPage() {
         </aside>
       </div>
 
+      {/* 浏览闭环入口（底部）：看完一组作品后无需滚回顶部即可继续 */}
+      <WorkLoopNav
+        nextProject={nextProject && nextProject.slug !== slug ? nextProject : null}
+        isEn={isEn}
+        onBack={backToWorks}
+        onNext={goNextProject}
+      />
+
       {/* 底部浮条：ZIP 选择汇总 */}
       {selectionMode && selected.size > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur">
@@ -556,7 +613,7 @@ export function AssetDetailPage() {
         </div>
       )}
 
-      {/* 全屏预览（V1.6.0-B 整组翻页；V1.10 索引绑定「点击所在分组」的图片列表） */}
+      {/* 全屏预览（V1.11：当前语言全部图片跨分组翻页 + 缩放/平移 + 常驻退出） */}
       {preview && preview.images.length > 0 && (
         <Lightbox
           images={preview.images}
@@ -570,6 +627,60 @@ export function AssetDetailPage() {
         />
       )}
     </div>
+  )
+}
+
+/** 作品详情浏览闭环：BACK TO WORKS（返回作品墙并恢复原位置） + NEXT PROJECT（下一个作品） */
+function WorkLoopNav({
+  nextProject,
+  isEn,
+  onBack,
+  onNext,
+  compact = false,
+}: {
+  nextProject: WallProjectItem | null
+  isEn: boolean
+  onBack: () => void
+  onNext: () => void
+  compact?: boolean
+}) {
+  return (
+    <nav
+      aria-label={isEn ? 'Work browsing loop' : '作品浏览闭环'}
+      className={cn(
+        'flex flex-wrap items-center justify-between gap-3',
+        compact ? 'mt-4' : 'mt-10 border-t pt-6',
+      )}
+    >
+      <button
+        type="button"
+        onClick={onBack}
+        className="group inline-flex items-center gap-2.5 rounded-full border bg-background/80 px-4 py-2 text-left transition-colors hover:border-foreground/30 hover:bg-accent"
+      >
+        <ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
+        <span>
+          <span className="block font-mono text-[11px] font-semibold tracking-[0.18em]">BACK TO WORKS</span>
+          <span className="block text-[11px] text-muted-foreground">返回全部作品</span>
+        </span>
+      </button>
+
+      {nextProject && (
+        <button
+          type="button"
+          onClick={onNext}
+          title={nextProject.name}
+          className="group inline-flex max-w-full items-center gap-2.5 rounded-full border bg-background/80 px-4 py-2 text-right transition-colors hover:border-foreground/30 hover:bg-accent"
+        >
+          <span className="min-w-0">
+            <span className="block font-mono text-[11px] font-semibold tracking-[0.18em]">NEXT PROJECT</span>
+            <span className="block max-w-[180px] truncate text-[11px] text-muted-foreground sm:max-w-[260px]">
+              {isEn ? 'Next: ' : '下一个作品：'}{nextProject.name}
+            </span>
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </button>
+      )}
+    </nav>
   )
 }
 

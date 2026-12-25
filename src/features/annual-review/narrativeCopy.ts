@@ -23,6 +23,8 @@ export interface NarrativeSceneCopy {
   label: string
   /** 第一幕副行 / 备用副文案 */
   subtitle?: string
+  /** 视觉侧边玩笑小注（非本幕核心论点），如 SCENE 03 的「1% 灵感 + 99% Token」 */
+  sideJoke?: { text: string; note: string }
   beats: NarrativeBeat[]
 }
 
@@ -44,7 +46,7 @@ const COPY: Record<UiLocale, NarrativeCopy> = {
         beats: [
           {
             blocks: [
-              { kind: 'quote', text: 'GPT 大人来了，美工的天塌了？' },
+              { kind: 'quote', text: 'GPT 大人来了，设计的天塌了？' },
             ],
           },
         ],
@@ -56,70 +58,40 @@ const COPY: Record<UiLocale, NarrativeCopy> = {
           {
             blocks: [
               { kind: 'heading', text: '为什么说天塌了？' },
-              { kind: 'lead', text: '因为有些事情，确实不再需要我们亲力亲为。' },
-              {
-                kind: 'p',
-                text: '曾经，为了完成一张视觉作品，我们可能需要花费大量时间寻找素材、抠图、修图、调整构图，甚至为了一个合适的元素反复折腾。',
-              },
+              { kind: 'p', text: '过去，很多时间花在素材寻找、抠图、修图和反复调整上。' },
+              { kind: 'lead', text: '现在，AI 能快速提供素材、初稿和多种视觉方向。' },
             ],
           },
           {
             blocks: [
-              {
-                kind: 'p',
-                text: '而现在，AI正在把其中越来越多的标准化、重复性工作变得简单。',
-              },
-              {
-                kind: 'lead',
-                text: '找素材、扩展画面、生成初稿、尝试不同风格……过去需要耗费大量时间的事情，如今可能只需要几句话。',
-              },
+              { kind: 'lead', text: '一些依赖熟练操作的工作，正在变得越来越容易。' },
+              { kind: 'highlight', text: '但制作门槛降低，并不意味着设计本身变简单。' },
             ],
           },
           {
-            blocks: [
-              { kind: 'p', text: '这并不意味着AI已经无所不能，也不意味着它能完美解决每一个设计问题。' },
-              { kind: 'lead', text: '但有一点是确定的：' },
-              { kind: 'highlight', text: '那些只依赖熟练操作、缺少独立思考的工作，正在变得越来越没有门槛。' },
-              {
-                kind: 'p',
-                text: '如果一个设计师始终停留在过去的工作方式里，不愿意学习、不愿意改变，那么被取代，或许真的只是时间问题。',
-              },
-            ],
+            blocks: [{ kind: 'quote', text: '执行正在变简单，判断从未变得廉价。' }],
           },
         ],
       },
       {
         code: 'SCENE 03',
         label: 'THE AMPLIFIER',
+        sideJoke: { text: '“1% 的灵感，加上 99% 的 Token”', note: '* 开个玩笑' },
         beats: [
           {
             blocks: [
               { kind: 'heading', text: '为什么又不完全赞同？' },
-              { kind: 'lead', text: '因为在我看来，现阶段的AI，与其说是替代者，不如说是一个放大器。' },
-              { kind: 'p', text: '它能放大效率，放大执行力，也能放大一个人的想象力。' },
-              { kind: 'lead', text: '但它未必能替你决定，究竟应该想象什么。' },
+              { kind: 'lead', text: 'AI 可以提供大量可能，但它不知道哪个方向真正适合当前项目。' },
             ],
           },
           {
             blocks: [
-              { kind: 'p', text: '有人说，所谓天才，是1%的灵感，加上99%的汗水。' },
-              { kind: 'p', text: '放在今天，或许也可以换一种说法：' },
-              { kind: 'quote', text: '1%的灵感，加上99%的Token。' },
-              { kind: 'p', text: '当然，这只是一个玩笑。' },
-              { kind: 'lead', text: '但我始终认为，设计师真正的价值，往往就藏在那1%的灵感里。' },
+              { kind: 'p', text: '我需要做的，是明确目标、筛选方案、建立标准，再把合适的方向打磨成最终作品。' },
+              { kind: 'lead', text: 'AI 扩大了探索范围，而人的判断决定了探索的方向。' },
             ],
           },
           {
-            blocks: [
-              {
-                kind: 'lead',
-                text: '知道什么值得做，知道什么才是好的，知道如何从无数种可能中找到最合适的那一种。',
-              },
-              {
-                kind: 'p',
-                text: 'AI可以给你一万种方案，但最终选择哪一种、为什么选择它，以及如何让它真正服务于目标，这些依然需要人的判断。',
-              },
-            ],
+            blocks: [{ kind: 'quote', text: '生成决定可能性，判断决定最终答案。' }],
           },
         ],
       },
@@ -203,64 +175,40 @@ const COPY: Record<UiLocale, NarrativeCopy> = {
           {
             blocks: [
               { kind: 'heading', text: 'Why does it feel like the sky is falling?' },
-              { kind: 'lead', text: 'Because some things genuinely no longer need our hands on them.' },
-              {
-                kind: 'p',
-                text: 'A single visual used to mean hours hunting for assets, cutting out backgrounds, retouching and refining composition — repeating the whole loop just to find one right element.',
-              },
+              { kind: 'p', text: 'Much of our time used to go into hunting for assets, cutting out backgrounds, retouching and endless readjusting.' },
+              { kind: 'lead', text: 'Now AI can quickly provide assets, first drafts and multiple visual directions.' },
             ],
           },
           {
             blocks: [
-              { kind: 'p', text: 'Today, AI is turning more and more standardized, repetitive work into simple tasks.' },
-              {
-                kind: 'lead',
-                text: 'Finding assets, extending canvases, drafting concepts, exploring styles — what once took days can now take a few sentences.',
-              },
+              { kind: 'lead', text: 'Work that relied on practiced execution is becoming easier to enter.' },
+              { kind: 'highlight', text: 'But lower production barriers do not make design itself simpler.' },
             ],
           },
           {
-            blocks: [
-              { kind: 'p', text: 'That does not mean AI can do everything, or solve every design problem perfectly.' },
-              { kind: 'lead', text: 'But one thing is certain:' },
-              { kind: 'highlight', text: 'Work that relies only on practiced execution, without independent thought, is becoming easier and easier to enter.' },
-              {
-                kind: 'p',
-                text: 'If a designer stays locked in old ways of working, refusing to learn or change, replacement may truly only be a matter of time.',
-              },
-            ],
+            blocks: [{ kind: 'quote', text: 'Execution is getting simpler. Judgment never gets cheap.' }],
           },
         ],
       },
       {
         code: 'SCENE 03',
         label: 'THE AMPLIFIER',
+        sideJoke: { text: '“1% inspiration, 99% tokens”', note: '* just a joke' },
         beats: [
           {
             blocks: [
               { kind: 'heading', text: 'Then why do I only partly agree?' },
-              { kind: 'lead', text: 'Because to me, at this stage AI is less a replacement than an amplifier.' },
-              { kind: 'p', text: 'It amplifies efficiency, execution — and imagination.' },
-              { kind: 'lead', text: 'What it cannot decide for you is what to imagine in the first place.' },
+              { kind: 'lead', text: 'AI can offer countless possibilities — but it does not know which direction truly fits this project.' },
             ],
           },
           {
             blocks: [
-              { kind: 'p', text: 'They say genius is 1% inspiration and 99% perspiration.' },
-              { kind: 'p', text: 'Today, perhaps we could put it differently:' },
-              { kind: 'quote', text: '1% inspiration, 99% tokens.' },
-              { kind: 'p', text: 'Of course, that is just a joke.' },
-              { kind: 'lead', text: 'But I have always believed a designer’s real value lives in that 1% of inspiration.' },
+              { kind: 'p', text: 'My job is to define the goal, screen the options, set the standard, and refine the right direction into a finished piece.' },
+              { kind: 'lead', text: 'AI expands the scope of exploration; human judgment sets its direction.' },
             ],
           },
           {
-            blocks: [
-              { kind: 'lead', text: 'Knowing what is worth making. Knowing what is good. Knowing how to find the right one among countless possibilities.' },
-              {
-                kind: 'p',
-                text: 'AI can hand you ten thousand options — which one to choose, why, and how to make it truly serve the goal still depends on human judgment.',
-              },
-            ],
+            blocks: [{ kind: 'quote', text: 'Generation decides what is possible. Judgment decides the final answer.' }],
           },
         ],
       },
