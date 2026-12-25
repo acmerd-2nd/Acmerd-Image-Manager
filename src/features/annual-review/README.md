@@ -12,7 +12,8 @@
 | `AnnualReviewNavLink.tsx` | 桌面顶栏「年度总结」按钮 |
 | `AnnualReviewBanner.tsx` | 首页导航栏下方 3:2 横幅（2160×1440 素材；图缺失自动渐变占位；叠加同款流光 + 光标跟随聚光 / 图片放大 / 边框发光等 hover 交互） |
 | `AnnualAurora.tsx` | 黑底流光背景组件（`variant="page"` 供 `/annual` 整页、`variant="banner"` 供首页横幅叠加，共用 `index.css` Annual Review 段样式） |
-| `AnnualReviewPage.tsx` | `/annual` 页：黑底流光背景 + 首屏模块 + 五幕滚动叙事 + 作品球体 + 视觉进化模块 + 页脚（`overflow-x-clip` 以保证内部 sticky 生效） |
+| `AnnualReviewPage.tsx` | `/annual` 页：黑底流光背景 + 首屏模块 + 序章（THE TOOLMAKERS）+ 五幕滚动叙事 + 作品球体 + 视觉进化模块 + 页脚（`overflow-x-clip` 以保证内部 sticky 生效） |
+| `ToolmakersPrologue.tsx` + `assets/toolmakers-*.webp` | 序章（首屏年份与 SCENE 01 之间的历史引子，`PROLOGUE / THE TOOLMAKERS`）：同源对齐图层 + 羽化蒙版随滚动从左到右依次点亮 4 个进化角色（不切断长矛杆），末角色点亮后漫画气泡弹出，3 段文字过场（定调金句「正在结束的，不是人的创造时代……」+ 提问）后交棒 SCENE 01；`prefers-reduced-motion` 静态全点亮全文。**单独去掉方式：删本文件与两张 webp + 移除 `AnnualReviewPage.tsx` 中 `ToolmakersPrologue` lazy 声明与 `<Suspense>` 块** |
 | `AnnualNarrative.tsx` / `narrativeCopy.ts` | 五幕滚动叙事（首屏下方、球体上方；单独去掉方式：删这两个文件 + 移除 `AnnualReviewPage.tsx` 里 `AnnualNarrative` lazy 声明与 `<Suspense>…</Suspense>` 块） |
 | `evolution/` 子目录 | 作品球体下方的 **02 / VISUAL EVOLUTION（视觉表达的进化）** 模块：01 过去/现在对比拉开 + 滚动增长 +77.4% + 磨砂玻璃评估弹窗；02 从随意到标准化（三阶段滚动视差 + Before/After 对照卡）；03 工作流程对比（过去折线路径 vs 现在直线路径滚动点亮 + 核心概念横幅）；收束视觉矩阵 + 金句。**单独去掉方式：删除 `evolution/` 目录 + 删掉 `AnnualReviewPage.tsx` 里的 `VisualEvolutionSection` lazy 声明、`fallbackCovers` memo 与对应 `<Suspense>` 块**。 |
 | `YearGlassHero.tsx` | 首屏模块：玻璃质感 3D 年份字（正面 2026 / 背面 2027，拖拽旋转 + 惯性阻尼 + 自动自转）+ 每 2 秒上下滚动切换的标题（2026年度报告 ⇄ 2027年度计划） |

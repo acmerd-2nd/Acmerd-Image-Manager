@@ -13,7 +13,10 @@ import { YearGlassHero } from './YearGlassHero'
 import { AnnualAurora } from './AnnualAurora'
 import { EmojiSnow } from './EmojiSnow'
 
-// 单独懒加载：确保五幕叙事与视觉进化模块只打进年度页异步分包，不进首屏主包
+// 单独懒加载：确保序章、五幕叙事与视觉进化模块只打进年度页异步分包，不进首屏主包
+const ToolmakersPrologue = lazy(() =>
+  import('./ToolmakersPrologue').then((m) => ({ default: m.ToolmakersPrologue })),
+)
 const AnnualNarrative = lazy(() => import('./AnnualNarrative').then((m) => ({ default: m.AnnualNarrative })))
 const VisualEvolutionSection = lazy(() =>
   import('./evolution/VisualEvolutionSection').then((m) => ({ default: m.VisualEvolutionSection })),
@@ -110,6 +113,11 @@ export function AnnualReviewPage() {
       <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-2 pt-5 sm:px-6 sm:pb-6 sm:pt-8">
         <YearGlassHero text={text} />
       </div>
+
+      {/* 序章：PROLOGUE / THE TOOLMAKERS（人类与工具的演进史引子，随滚动点亮角色后切入 SCENE 01） */}
+      <Suspense fallback={<div className="mx-auto h-[60vh] max-w-3xl" aria-hidden="true" />}>
+        <ToolmakersPrologue />
+      </Suspense>
 
       <Suspense fallback={<div className="mx-auto h-[60vh] max-w-3xl" aria-hidden="true" />}>
         <AnnualNarrative />
