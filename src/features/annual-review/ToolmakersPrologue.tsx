@@ -13,7 +13,7 @@ import toolmakersBubbleUrl from './assets/toolmakers-bubble.webp'
  * - 自包含移除：删除本文件与两张 toolmakers-*.webp，并移除 AnnualReviewPage.tsx 中对应 lazy 与 Suspense 块。
  */
 
-const TRACK_VH = 265
+const TRACK_VH = 290
 
 function clamp01(v: number): number {
   return Math.min(1, Math.max(0, v))
@@ -28,12 +28,12 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t
 }
 
-/** 每个角色的点亮进度（p ∈ [0,1] 内的局部时间窗） */
+/** 4 个角色从全透明淡入显现的进度窗口（与四段文案节拍对齐） */
 const CHAR_LIGHT_WINDOWS = [
-  [0.02, 0.13],
-  [0.14, 0.25],
-  [0.3, 0.41],
-  [0.43, 0.53],
+  [0.02, 0.11],
+  [0.11, 0.2],
+  [0.25, 0.35],
+  [0.52, 0.62],
 ] as const
 
 /** 4 个角色的羽化列蒙版（均作用于同一张 3:2 对齐底图；相邻边界有重叠，叠合后恢复完整原图） */
@@ -47,45 +47,84 @@ const CHAR_MASKS = [
 /** 角色中心水平位置（用于地面暖光/冷光晕） */
 const CHAR_GLOW_X = [14.5, 39, 60.5, 81] as const
 
+interface Milestone {
+  tag: string
+  body: string
+}
+
 interface PrologueCopy {
   code: string
   label: string
   srTitle: string
   title: string
-  beat1Body: string
-  beat2Lead: string
-  beat2Body: string
+  lead: string
+  chain1: string
+  accel: string
+  milestones: [Milestone, Milestone, Milestone]
+  chain2: string
+  selfLead: string
+  selfBody: string
   keyQuote: string
-  question: string
   scrollHint: string
 }
 
 const COPY: Record<'zh-CN' | 'en', PrologueCopy> = {
   'zh-CN': {
     code: 'PROLOGUE',
-    label: 'THE TOOLMAKERS',
+    label: 'THE NEXT EVOLUTION',
     srTitle: '序章：人类与工具，一直在共同进化。',
     title: '人类与工具，一直在共同进化。',
-    beat1Body:
-      '从拾起石块，到有意识地敲制、打磨石器，工具一次次延伸人的能力，也改变了人类适应环境、获取资源和创造的方式。',
-    beat2Lead: '从石器、机器，到计算机，每一次工具的跃迁，都在重新定义「人能做到什么」。',
-    beat2Body: '今天，AI 正把这条边界推向新的地方。它不只帮助我们执行，也开始参与信息整理、方案生成与创意探索。',
-    keyQuote: '正在结束的，不是人的创造时代，而是一种把熟练执行当作核心优势的旧工作方式。',
-    question: '当执行越来越容易，设计师的价值还剩下什么？',
+    lead: '从石器到机器，从计算机到互联网，每一次工具的跃迁，都在延伸人的能力，也在重新定义人的工作方式。',
+    chain1: '石器 → 机器 → 计算机 → AI',
+    accel: '而过去一年，这种变化突然加快了。',
+    milestones: [
+      {
+        tag: 'MARCH — OPENCLAW',
+        body: '3 月，「小龙虾」OpenClaw 让更多人第一次直观感受到：AI 不只能回答问题，还能调用工具、执行任务。',
+      },
+      {
+        tag: 'JULY — CHAT TO WORK',
+        body: '几个月后，AI 开始从 Chat 走向 Work。它不再只是等待提问，而是能够理解目标、拆解步骤、调用工具，持续推进一项工作。',
+      },
+      {
+        tag: 'DECEMBER — A NEW WAY TO WORK',
+        body: '甚至连 Chat 与 Work 的边界，也开始逐渐消失。曾经令人惊叹的新能力，很快就成为下一轮进化的起点。',
+      },
+    ],
+    chain2: 'Chat → Work → 新的工作方式',
+    selfLead: '这一年，我也在不断学习、尝试，更新自己的工具和工作方式。',
+    selfBody:
+      '但我逐渐意识到，重要的不是追上每一个新工具，而是在变化不断发生时，始终保持学习和进化的能力。',
+    keyQuote: '工具会迭代，使用工具的人也需要进化。',
     scrollHint: '继续滚动 · 进入 SCENE 01',
   },
   en: {
     code: 'PROLOGUE',
-    label: 'THE TOOLMAKERS',
-    srTitle: 'Prologue: Humans and tools have evolved together.',
-    title: 'Humans and tools have evolved together.',
-    beat1Body:
-      'From picking up stones to deliberately shaping and refining them, tools have repeatedly extended human capability — changing how we adapt, gather resources and create.',
-    beat2Lead: 'From stone tools to machines to computers, every leap in technology has redefined what humans can do.',
-    beat2Body:
-      'Today, AI is pushing that boundary further. It no longer just helps us execute — it now takes part in organizing information, generating options and exploring ideas.',
-    keyQuote: 'What is ending is not human creativity, but a way of working built primarily on execution.',
-    question: "When execution becomes easier, what is the designer's value?",
+    label: 'THE NEXT EVOLUTION',
+    srTitle: 'Prologue: Humans and tools have always evolved together.',
+    title: 'Humans and tools have always evolved together.',
+    lead: 'From stone tools to machines and computers, every leap has expanded human capability — and redefined how we work.',
+    chain1: 'Stone tools → Machines → Computers → AI',
+    accel: 'But in the past year, the pace of change has accelerated.',
+    milestones: [
+      {
+        tag: 'MARCH — OPENCLAW',
+        body: 'In March, OpenClaw showed many people for the first time that AI could do more than answer questions — it could call tools and execute tasks.',
+      },
+      {
+        tag: 'JULY — CHAT TO WORK',
+        body: 'A few months later, AI began moving from Chat to Work — understanding goals, breaking down steps, using tools and pushing work forward.',
+      },
+      {
+        tag: 'DECEMBER — A NEW WAY TO WORK',
+        body: 'Even the boundary between Chat and Work began to blur. What amazed us yesterday quickly becomes the starting point of the next evolution.',
+      },
+    ],
+    chain2: 'Chat → Work → New ways of working',
+    selfLead: 'Over the past year, I kept learning, experimenting, and updating my own tools and ways of working.',
+    selfBody:
+      'But I realized what matters is not chasing every new tool — it is keeping the ability to learn and evolve as change keeps happening.',
+    keyQuote: 'The tools evolve. So must we.',
     scrollHint: 'Keep scrolling · Scene 01',
   },
 }
@@ -227,30 +266,50 @@ function beatVisibility(p: number, start: number, end: number, fadeIn: number, f
   }
 }
 
-/** 减少动效模式：静态全点亮 + 完整文案顺序展示 */
+/** 年度时间轴节点（紧凑标签 + 短正文） */
+function MilestoneCard({ ms, compact = false }: { ms: Milestone; compact?: boolean }) {
+  return (
+    <div className={compact ? '' : 'rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5 sm:p-5'}>
+      <div className="font-mono text-[9.5px] tracking-[0.16em] text-sky-200/80 sm:text-xs md:text-[11px]">{ms.tag}</div>
+      <p className="mt-1 text-pretty text-[11.5px] leading-[1.62] text-white/80 sm:text-[13px] sm:leading-[1.7] md:mt-1.5 md:text-[15px] md:leading-[1.8]">
+        {ms.body}
+      </p>
+    </div>
+  )
+}
+
+/** 减少动效模式：静态全部显示 + 完整文案顺序展示 */
 function PrologueStatic({ copy }: { copy: PrologueCopy }) {
   return (
-    <div className="relative z-10 mx-auto w-full max-w-5xl px-5 py-12 sm:px-8 sm:py-16">
+    <div className="relative z-10 mx-auto w-full max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
       <div className="flex items-center gap-3 font-mono text-[11px] tracking-[0.24em] text-white/45 sm:text-xs">
         <span className="text-white/85">{copy.code}</span>
         <span className="h-px w-6 bg-white/25" aria-hidden="true" />
         <span>{copy.label}</span>
       </div>
       <h2 className="mt-5 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">{copy.title}</h2>
-      <p className="mt-5 max-w-3xl text-pretty text-[15px] leading-[1.9] text-white/75 sm:text-lg">{copy.beat1Body}</p>
-      <p className="mt-5 max-w-3xl text-pretty text-base font-medium leading-[1.85] text-white/90 sm:text-xl">{copy.beat2Lead}</p>
-      <p className="mt-4 max-w-3xl text-pretty text-[15px] leading-[1.9] text-white/75 sm:text-lg">{copy.beat2Body}</p>
+      <p className="mt-4 max-w-3xl text-pretty text-[15px] leading-[1.9] text-white/80 sm:text-lg">{copy.lead}</p>
+      <p className="mt-3 font-mono text-xs tracking-wider text-white/45 sm:text-sm">{copy.chain1}</p>
 
       <div className="mt-10">
         <EvolutionStrip lit={[1, 1, 1, 1]} bubbleT={1} staticFull />
       </div>
 
-      <div className="mt-10 rounded-2xl border border-white/12 bg-white/[0.05] px-5 py-4 text-base font-medium leading-[1.85] text-white/95 shadow-[0_0_50px_-18px_rgba(110,150,255,0.45)] sm:text-xl">
+      <p className="mt-12 text-base font-medium text-sky-100/90 sm:text-xl">{copy.accel}</p>
+      <div className="mt-5 grid gap-4 md:grid-cols-3">
+        {copy.milestones.map((ms, i) => (
+          <MilestoneCard key={i} ms={ms} />
+        ))}
+      </div>
+      <p className="mt-5 font-mono text-xs tracking-wider text-sky-200/60 sm:text-sm">{copy.chain2}</p>
+
+      <div className="mt-10 space-y-3">
+        <p className="text-[15px] leading-[1.85] text-white/75 sm:text-lg">{copy.selfLead}</p>
+        <p className="text-[15px] leading-[1.85] text-white/85 sm:text-lg">{copy.selfBody}</p>
+      </div>
+      <div className="mt-7 rounded-2xl border border-sky-300/25 bg-sky-400/[0.08] px-5 py-4 text-base font-semibold text-sky-50 shadow-[0_0_50px_-18px_rgba(56,189,248,0.45)] sm:text-xl">
         {copy.keyQuote}
       </div>
-      <p className="mt-6 bg-gradient-to-r from-white via-sky-100 to-indigo-200 bg-clip-text text-xl font-semibold leading-snug text-transparent sm:text-3xl">
-        {copy.question}
-      </p>
     </div>
   )
 }
@@ -312,15 +371,16 @@ export function ToolmakersPrologue() {
 
   const p = progress
   const lit = CHAR_LIGHT_WINDOWS.map(([a, b]) => range(p, a, b))
-  const bubbleT = range(p, 0.53, 0.62)
+  const bubbleT = range(p, 0.62, 0.7)
 
-  const b1 = beatVisibility(p, 0, 0.29, 0.045, 0.05, true, false)
-  const b2 = beatVisibility(p, 0.29, 0.58, 0.05, 0.05, false, false)
-  const b3 = beatVisibility(p, 0.58, 1, 0.05, 0, false, true)
-  const hintAlpha = smooth(range(p, 0.8, 0.9))
+  const b1 = beatVisibility(p, 0, 0.24, 0.04, 0.045, true, false)
+  const b2 = beatVisibility(p, 0.24, 0.52, 0.045, 0.05, false, false)
+  const b3 = beatVisibility(p, 0.52, 0.73, 0.045, 0.045, false, false)
+  const b4 = beatVisibility(p, 0.73, 1, 0.045, 0, false, true)
+  const hintAlpha = smooth(range(p, 0.84, 0.92))
 
   // 交棒给 SCENE 01：末尾整体轻微上浮并淡出
-  const exitT = smooth(range(p, 0.94, 1))
+  const exitT = smooth(range(p, 0.95, 1))
   const stageExitStyle = {
     opacity: 1 - exitT,
     transform: `translate3d(0, ${(-18 * exitT).toFixed(1)}px, 0)`,
@@ -335,7 +395,7 @@ export function ToolmakersPrologue() {
           style={{ top: `${headerH}px`, height: `calc(100svh - ${headerH}px)` }}
         >
           <div className="flex h-full w-full flex-col" style={stageExitStyle}>
-            {/* 顶部 PROLOGUE 标识 + 4 格点亮进度（与五幕 SCENE 编号区分） */}
+            {/* 顶部 PROLOGUE 标识 + 角色显现进度（与五幕 SCENE 编号区分） */}
             <div className="mx-auto w-full max-w-6xl shrink-0 px-5 pt-4 sm:px-8 sm:pt-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5 font-mono text-[10px] tracking-[0.22em] sm:text-xs sm:tracking-[0.24em]">
@@ -367,49 +427,71 @@ export function ToolmakersPrologue() {
 
             {/* 主区：桌面左文右图，移动端上文下图（移动端 pb 避开底部 56px Tab 导航） */}
             <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-3 px-5 pb-[76px] pt-1 sm:px-8 md:grid-cols-12 md:gap-8 md:px-10 md:py-8 lg:gap-12">
-              <div className="relative order-1 h-[204px] w-full sm:h-[226px] md:order-1 md:col-span-6 md:h-[300px] lg:col-span-5">
-                {/* Beat 1：标题 + 石器时代 */}
+              <div className="relative order-1 h-[222px] w-full sm:h-[238px] md:order-1 md:col-span-6 md:h-[320px] lg:col-span-5">
+                {/* Beat 1：人类与工具共同进化（石器 → 机器 → 计算机 → AI） */}
                 <div
                   aria-hidden={b1.opacity < 0.5}
                   className="absolute inset-0 flex flex-col items-center justify-center text-center md:items-start md:text-left"
                   style={{ ...b1, visibility: b1.visibility }}
                 >
-                  <h3 className="text-balance bg-gradient-to-b from-white to-white/85 bg-clip-text text-[23px] font-semibold leading-[1.3] tracking-tight text-transparent sm:text-3xl md:text-[32px] lg:text-4xl">
+                  <h3 className="text-balance bg-gradient-to-b from-white to-white/85 bg-clip-text text-[22px] font-semibold leading-[1.3] tracking-tight text-transparent sm:text-3xl md:text-[32px] lg:text-4xl">
                     {copy.title}
                   </h3>
-                  <p className="mt-3.5 max-w-xl text-pretty text-[13.5px] leading-[1.85] text-white/75 sm:text-[15px] md:mt-5 md:text-base">
-                    {copy.beat1Body}
+                  <p className="mt-2.5 max-w-xl text-pretty text-[12.5px] leading-[1.8] text-white/80 sm:text-[14px] md:mt-4 md:text-base">
+                    {copy.lead}
                   </p>
+                  <p className="mt-2.5 font-mono text-[10px] tracking-wider text-amber-100/55 sm:text-xs md:mt-4">{copy.chain1}</p>
                 </div>
 
-                {/* Beat 2：石器 → 机器 → 计算机 → AI */}
+                {/* Beat 2：变化加速（3 月 OpenClaw + 7 月 Chat → Work） */}
                 <div
                   aria-hidden={b2.opacity < 0.5}
                   className="absolute inset-0 flex flex-col items-center justify-center text-center md:items-start md:text-left"
                   style={{ ...b2, visibility: b2.visibility }}
                 >
-                  <p className="text-balance text-[15px] font-medium leading-[1.8] text-white/95 sm:text-lg md:text-xl">
-                    {copy.beat2Lead}
+                  <p className="mb-2 text-[12.5px] font-medium tracking-wide text-sky-100/90 sm:text-base md:mb-4 md:text-xl">
+                    {copy.accel}
                   </p>
-                  <p className="mt-3 max-w-xl text-pretty text-[13px] leading-[1.8] text-white/70 sm:text-[15px] md:mt-4 md:text-base">
-                    {copy.beat2Body}
-                  </p>
+                  <div className="flex w-full flex-col gap-2 sm:gap-3 md:gap-4">
+                    <MilestoneCard ms={copy.milestones[0]} compact />
+                    <MilestoneCard ms={copy.milestones[1]} compact />
+                  </div>
                 </div>
 
-                {/* Beat 3：定调金句 + 交给 SCENE 01 的问题 */}
+                {/* Beat 3：12 月边界模糊（Chat → Work → 新的工作方式） */}
                 <div
                   aria-hidden={b3.opacity < 0.5}
                   className="absolute inset-0 flex flex-col items-center justify-center text-center md:items-start md:text-left"
                   style={{ ...b3, visibility: b3.visibility }}
                 >
-                  <div className="rounded-xl border border-amber-200/20 bg-amber-100/[0.06] px-4 py-3 text-[13.5px] font-semibold leading-[1.75] text-amber-50 shadow-[0_0_45px_-16px_rgba(251,191,36,0.45)] sm:text-base md:rounded-2xl md:px-5 md:py-4 md:text-lg">
+                  <div className="w-full">
+                    <div className="font-mono text-[10px] tracking-[0.16em] text-sky-200/85 sm:text-xs md:text-sm">
+                      {copy.milestones[2].tag}
+                    </div>
+                    <p className="mt-1.5 text-pretty text-[12.5px] leading-[1.75] text-white/85 sm:text-sm md:mt-2.5 md:text-lg md:leading-[1.85]">
+                      {copy.milestones[2].body}
+                    </p>
+                  </div>
+                  <span className="mt-3 inline-flex rounded-full border border-sky-300/20 bg-sky-400/[0.07] px-3 py-1 font-mono text-[10px] tracking-wider text-sky-100/85 sm:text-xs md:mt-5">
+                    {copy.chain2}
+                  </span>
+                </div>
+
+                {/* Beat 4：镜头转向自己 —— 学习、尝试、持续进化 */}
+                <div
+                  aria-hidden={b4.opacity < 0.5}
+                  className="absolute inset-0 flex flex-col items-center justify-center text-center md:items-start md:text-left"
+                  style={{ ...b4, visibility: b4.visibility }}
+                >
+                  <p className="text-pretty text-[12px] leading-[1.75] text-white/75 sm:text-[13.5px] md:text-[15px]">{copy.selfLead}</p>
+                  <p className="mt-2 text-pretty text-[12px] leading-[1.75] text-white/88 sm:text-[13.5px] md:mt-3 md:text-[15px]">
+                    {copy.selfBody}
+                  </p>
+                  <div className="mt-3 rounded-xl border border-sky-300/25 bg-sky-400/[0.08] px-3.5 py-2 text-[13px] font-semibold leading-snug text-sky-50 shadow-[0_0_40px_-16px_rgba(56,189,248,0.45)] sm:text-base md:mt-4 md:rounded-2xl md:px-5 md:py-3.5 md:text-xl">
                     {copy.keyQuote}
                   </div>
-                  <p className="mt-4 text-balance bg-gradient-to-r from-white via-sky-100 to-indigo-200 bg-clip-text text-lg font-semibold leading-[1.35] text-transparent sm:text-2xl md:mt-5">
-                    {copy.question}
-                  </p>
                   <p
-                    className="mt-3 font-mono text-[10px] tracking-[0.2em] text-white/40 md:mt-4"
+                    className="mt-2.5 font-mono text-[9px] tracking-[0.2em] text-white/40 md:mt-3.5 md:text-[10px]"
                     style={{ opacity: hintAlpha }}
                   >
                     {copy.scrollHint}
@@ -418,7 +500,7 @@ export function ToolmakersPrologue() {
               </div>
 
               <div className="order-2 flex w-full items-center justify-center md:order-2 md:col-span-6 lg:col-span-7">
-                <div className="w-full max-w-[min(88vw,350px)] sm:max-w-[420px] md:max-w-none">
+                <div className="w-full max-w-[min(88vw,340px)] sm:max-w-[420px] md:max-w-none">
                   <EvolutionStrip lit={lit} bubbleT={bubbleT} />
                 </div>
               </div>
@@ -430,11 +512,16 @@ export function ToolmakersPrologue() {
       {/* 屏幕阅读器顺序全文 */}
       <div className="sr-only">
         <h3>{copy.title}</h3>
-        <p>{copy.beat1Body}</p>
-        <p>{copy.beat2Lead}</p>
-        <p>{copy.beat2Body}</p>
+        <p>{copy.lead}</p>
+        <p>{copy.accel}</p>
+        {copy.milestones.map((ms) => (
+          <p key={ms.tag}>
+            {ms.tag}：{ms.body}
+          </p>
+        ))}
+        <p>{copy.selfLead}</p>
+        <p>{copy.selfBody}</p>
         <p>{copy.keyQuote}</p>
-        <p>{copy.question}</p>
       </div>
     </section>
   )

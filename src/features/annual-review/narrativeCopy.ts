@@ -42,7 +42,7 @@ const COPY: Record<UiLocale, NarrativeCopy> = {
       {
         code: 'SCENE 01',
         label: 'THE QUESTION',
-        subtitle: '“这句话，我既赞同，也不完全赞同。”',
+        subtitle: 'AI 的出现，是否意味着设计师原有的价值正在消失？',
         beats: [
           {
             blocks: [
@@ -161,7 +161,7 @@ const COPY: Record<UiLocale, NarrativeCopy> = {
       {
         code: 'SCENE 01',
         label: 'THE QUESTION',
-        subtitle: '“I agree with it — and I don’t fully agree with it.”',
+        subtitle: 'Does the arrival of AI mean the value designers once had is disappearing?',
         beats: [
           {
             blocks: [{ kind: 'quote', text: 'GPT is here — has the ground collapsed beneath designers?' }],
