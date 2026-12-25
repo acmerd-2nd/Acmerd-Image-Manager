@@ -17,7 +17,10 @@
 | `evolution/` 子目录 | 作品球体下方的 **02 / VISUAL EVOLUTION（视觉表达的进化）** 模块：01 过去/现在对比拉开 + 滚动增长 +77.4% + 磨砂玻璃评估弹窗；02 从随意到标准化（三阶段滚动视差 + Before/After 对照卡）；03 工作流程对比（过去折线路径 vs 现在直线路径滚动点亮 + 核心概念横幅）；收束视觉矩阵 + 金句。**单独去掉方式：删除 `evolution/` 目录 + 删掉 `AnnualReviewPage.tsx` 里的 `VisualEvolutionSection` lazy 声明、`fallbackCovers` memo 与对应 `<Suspense>` 块**。 |
 | `YearGlassHero.tsx` | 首屏模块：玻璃质感 3D 年份字（正面 2026 / 背面 2027，拖拽旋转 + 惯性阻尼 + 自动自转）+ 每 2 秒上下滚动切换的标题（2026年度报告 ⇄ 2027年度计划） |
 | `assets/helvetiker_bold.typeface.json` | 3D 数字用的 three.js 字体（离线随包构建，不依赖外网） |
-| `ArtworkSphere.tsx` | Three.js + React Three Fiber 球体（封面铺球面 / 按数量自适应划分网格 / 拖动旋转 + 惯性 / 点击进作品页；无 WebGL 降级为作品链接列表） |
+| `ArtworkSphere.tsx` | Three.js + React Three Fiber 球体（封面铺球面 / 按数量自适应划分网格 / 拖动旋转 + 惯性 / 点击进作品页；**左键按住不动 3 秒 → 倒计时进度环 → 球面炸开 → 展开作品墙**，也可点底部「立即炸开」按钮；无 WebGL 降级为作品链接列表；收回时 explodeRef 用 1.6s 反向插值回 0，球片飞回拼合） |
+| `SphereHandsBackdrop.tsx` | 球体背景角色层（`assets/naiwa-cradle.webp` 透明底抠图，奶娃高头低手托举球体）：WebGL 画布之下、pointer-events 穿透；按球体像素圆心/半径动态摆位（掌心在两侧约 ±1.42R 对应标注红框、头顶探出球顶上方露出整张脸）；随滚动在球体出现之后才渐显（p 0.36→0.92）；状态纯函数于 explodeRef——炸开时缩小、下沉、模糊、变透明远去，收回时反向缩小渐隐的逆过程（从小放大回原尺寸 + 渐显 + 去模糊）形成闭环 |
+| `ArtworkWall.tsx` | 作品墙：读取后台勾选资产集内每件已发布资产的所有图片（扁平展示，非封面），5 列（窄屏 4 列）上下无限滚动、奇偶列反向、悬停列暂停、**无深色底盒/无边框/无卡片边框，嵌套双层 alpha mask 四向（上下左右）自然渐隐**、按图片 natural 宽高比自适应卡片高度（0.62–1.75 收敛）+ `object-cover` 不留空白；Esc / 右上角按钮收起回球体；点击卡片进 `/asset/{slug}`。对应 `site_settings` key：`annual_review_wall_collection_ids`（后台保存需 Worker 白名单支持） |
+| `AdminAnnualWallCard.tsx` | 后台仪表盘「年度总结 · 作品墙资产集」勾选卡（列 `collections` 全部资产集及已发布资产数，保存 UUID 列表到 `annual_review_wall_collection_ids`） |
 | `api.ts` | 球体数据源（读 `site_settings.annual_review_asset_slugs`，未勾选回落最新已发布）、后台候选列表与保存 |
 | `AdminAnnualReviewCard.tsx` | 后台仪表盘「年度总结 · 球体展示作品」勾选卡 |
 | `README.md` | 本文件 |

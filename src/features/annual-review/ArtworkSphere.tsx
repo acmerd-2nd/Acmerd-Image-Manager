@@ -4,9 +4,17 @@ import { Link } from 'react-router-dom'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { cn } from '@/lib/utils'
-import type { AnnualReviewText } from './config'
-import type { SphereWork } from './api'
+import {
+  ANNUAL_WALL_EXPLODE_MS,
+  ANNUAL_WALL_HOLD_MS,
+  ANNUAL_WALL_MOVE_TOLERANCE_PX,
+  ANNUAL_WALL_RETRACT_MS,
+  type AnnualReviewText,
+} from './config'
+import { listWallImages, type SphereWork, type WallImageItem } from './api'
 import { getMotionControl } from './motionControl'
+import { ArtworkWall } from './ArtworkWall'
+import { SphereHandsBackdrop } from './SphereHandsBackdrop'
 
 /**
  * 年度作品 3D 球体（Three.js + React Three Fiber，二十面体测地线球 / 六边形+五边形 Voronoi 拼合）。
@@ -44,6 +52,20 @@ interface RotationState {
 interface TileLayout {
   work: SphereWork
   geometry: THREE.BufferGeometry
+  /** 炸开时沿球心向外的飞散方向（该块几何重心方向） */
+  dir: THREE.Vector3
+  burstRot: [number, number]
+}
+
+function computeCentroidDir(geometry: THREE.BufferGeometry): THREE.Vector3 {
+  const pos = geometry.getAttribute('position')
+  const v = new THREE.Vector3()
+  if (pos) {
+    for (let i = 0; i < pos.count; i++) v.x += pos.getX(i), v.y += pos.getY(i), v.z += pos.getZ(i)
+    v.divideScalar(Math.max(pos.count, 1))
+  }
+  if (v.lengthSq() < 1e-6) v.set(0, 1, 0)
+  return v.normalize()
 }
 
 /** 生成二十面体细分频率 freq 后的单位球面顶点池（去重） */
@@ -241,7 +263,8 @@ function buildLayout(works: SphereWork[]): TileLayout[] {
     const p = points[i]
     const neighbors = points.filter((_, j) => j !== i)
     const geometry = buildVoronoiGeometry(p, neighbors, n)
-    tiles.push({ work: works[i], geometry })
+    const seed = ((i * 73) % 19) / 19 - 0.5
+    tiles.push({ work: works[i], geometry, dir: computeCentroidDir(geometry), burstRot: [seed * 2.6, -seed * 2.2] })
   }
   return tiles
 }
@@ -341,6 +364,7 @@ function SphereTile({
   hovered,
   pressed,
   spinRef,
+  explodeRef,
   onHover,
   onSelect,
 }: {
@@ -348,6 +372,7 @@ function SphereTile({
   hovered: boolean
   pressed: boolean
   spinRef: MutableRefObject<RotationState>
+  explodeRef: MutableRefObject<number>
   onHover: (work: SphereWork | null) => void
   onSelect: (work: SphereWork) => void
 }) {
@@ -373,6 +398,21 @@ function SphereTile({
   useFrame((_, delta) => {
     const mesh = meshRef.current
     if (!mesh) return
+    const mat = mesh.material as THREE.MeshBasicMaterial
+    const e = explodeRef.current
+    if (e > 0) {
+      // 炸开：沿法线向外抛射 + 自转散开 + 缩小淡出
+      const p = Math.min(e, 1)
+      const t = 1 - Math.pow(1 - p, 3)
+      mesh.position.copy(layout.dir).multiplyScalar(t * 9.5)
+      mesh.rotation.set(layout.burstRot[0] * t, layout.burstRot[1] * t, 0)
+      mesh.scale.setScalar(Math.max(0.001, 1 - t * 0.92))
+      mat.opacity = Math.max(0, 1 - t * 1.15)
+      return
+    }
+    mat.opacity = 1
+    mesh.position.set(0, 0, 0)
+    mesh.rotation.set(0, 0, 0)
     const target = pressed ? 1.12 : hovered ? 1.035 : 1
     const k = 1 - Math.exp(-Math.min(delta, 0.05) * 12)
     const next = mesh.scale.x + (target - mesh.scale.x) * k
@@ -415,6 +455,7 @@ function SphereScene({
   spinRef,
   hoveredSlug,
   pressedSlug,
+  explodeRef,
   onHover,
   onSelect,
 }: {
@@ -422,10 +463,12 @@ function SphereScene({
   spinRef: MutableRefObject<RotationState>
   hoveredSlug: string | null
   pressedSlug: string | null
+  explodeRef: MutableRefObject<number>
   onHover: (work: SphereWork | null) => void
   onSelect: (work: SphereWork) => void
 }) {
   const groupRef = useRef<THREE.Group>(null)
+  const coreRef = useRef<THREE.Mesh>(null)
   const layout = useMemo(() => buildLayout(works), [works])
   const tileCount = layout.length
 
@@ -439,8 +482,15 @@ function SphereScene({
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
+    const e = explodeRef.current
     const s = spinRef.current
-    if (!s.dragging) {
+    if (e > 0) {
+      // 炸开中：旋转缓慢停下
+      s.vx *= Math.exp(-dt * 6)
+      s.vy *= Math.exp(-dt * 6)
+      s.x += s.vx * dt
+      s.y += s.vy * dt
+    } else if (!s.dragging) {
       s.x += s.vx * dt
       s.y += s.vy * dt
       const motion = getMotionControl()
@@ -458,20 +508,31 @@ function SphereScene({
       group.rotation.y = s.y
     }
 
-    // 镜头随容器宽高比自适应球体取景（窄屏自动拉远）；点击作品时轻微推近
+    // 球芯随炸开缩小并透明退场；收回时反向渐显放大（纯函数于 explodeRef，闭环无跳变）
+    const core = coreRef.current
+    if (core) {
+      const coreAlpha = Math.max(0, 1 - Math.min(1, e / 0.35))
+      core.visible = coreAlpha > 0.005
+      core.scale.setScalar(Math.max(0.001, 1 - e * 2.6))
+      const mat = core.material as THREE.MeshBasicMaterial
+      mat.opacity = coreAlpha
+    }
+
+    // 镜头随容器宽高比自适应球体取景（窄屏自动拉远）；点击作品时轻微推近；炸开时轻微拉远
     const aspect = Math.max(size.width / Math.max(size.height, 1), 0.35)
     const fitZ = Math.max(CAMERA_BASE_Z, CAMERA_BASE_Z / aspect)
-    const targetZ = pressedSlug ? fitZ * CAMERA_FOCUS_FACTOR : fitZ
+    const baseZ = pressedSlug && e === 0 ? fitZ * CAMERA_FOCUS_FACTOR : fitZ
+    const targetZ = baseZ * (1 + e * 0.22)
     camera.position.z += (targetZ - camera.position.z) * (1 - Math.exp(-dt * 8))
     camera.lookAt(0, 0, 0)
   })
 
   return (
     <group ref={groupRef}>
-      {/* 球芯（透过测地格子细缝可见，形成深色分隔线，同时透出暗色氛围） */}
-      <mesh>
+      {/* 球芯（透过测地格子细缝可见，形成深色分隔线，同时透出暗色氛围；透明材质支持炸开/收回平滑渐隐渐显） */}
+      <mesh ref={coreRef}>
         <sphereGeometry args={[SPHERE_RADIUS - 0.22, 64, 64]} />
-        <meshBasicMaterial color="#0d1526" toneMapped={false} />
+        <meshBasicMaterial color="#0d1526" transparent toneMapped={false} />
       </mesh>
       {tileCount > 0 &&
         layout.map((tile) => (
@@ -481,6 +542,7 @@ function SphereScene({
             hovered={hoveredSlug === tile.work.slug}
             pressed={pressedSlug === tile.work.slug}
             spinRef={spinRef}
+            explodeRef={explodeRef}
             onHover={onHover}
             onSelect={onSelect}
           />
@@ -520,6 +582,9 @@ function WorkLinkList({ works, label }: { works: SphereWork[]; label: string }) 
 
 // ---------------------------- 对外组件 ----------------------------
 
+const HOLD_RING_R = 28
+const HOLD_RING_C = 2 * Math.PI * HOLD_RING_R
+
 export function ArtworkSphere({
   works,
   text,
@@ -544,20 +609,138 @@ export function ArtworkSphere({
   const [dragging, setDragging] = useState(false)
   const timerRef = useRef<number | null>(null)
 
+  // ---- 长按 3 秒炸开 → 作品墙状态（收回时进入 retracting 反向动画） ----
+  const boxRef = useRef<HTMLDivElement>(null)
+  const explodeRef = useRef(0)
+  const [wallMode, setWallMode] = useState<'closed' | 'exploding' | 'open' | 'retracting'>('closed')
+  const [wallItems, setWallItems] = useState<WallImageItem[]>([])
+  const [wallLoading, setWallLoading] = useState(false)
+  const explodeRafRef = useRef<number | null>(null)
+
+  const [holdVisible, setHoldVisible] = useState(false)
+  const [holdPoint, setHoldPoint] = useState({ x: 0, y: 0 })
+  const ringCircleRef = useRef<SVGCircleElement>(null)
+  const ringSecRef = useRef<HTMLSpanElement>(null)
+  const holdTimerRef = useRef<number | null>(null)
+  const holdRafRef = useRef<number | null>(null)
+
+  const cancelHold = useCallback(() => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current)
+      holdTimerRef.current = null
+    }
+    if (holdRafRef.current !== null) {
+      cancelAnimationFrame(holdRafRef.current)
+      holdRafRef.current = null
+    }
+    setHoldVisible(false)
+  }, [])
+
+  const startExplode = useCallback(() => {
+    cancelHold()
+    if (wallMode !== 'closed') return
+    if (timerRef.current) window.clearTimeout(timerRef.current)
+    if (explodeRafRef.current !== null) {
+      cancelAnimationFrame(explodeRafRef.current)
+      explodeRafRef.current = null
+    }
+    setPressedSlug(null)
+    setHovered(null)
+    setDragging(false)
+    spinRef.current.dragging = false
+    spinRef.current.hovered = false
+    spinRef.current.vx = 0
+    spinRef.current.vy = 0
+    setWallMode('exploding')
+    setWallLoading(true)
+    explodeRef.current = 0
+
+    // 每次炸开都重新读取最新后台勾选资产集，避免后台改完还要刷新页面
+    listWallImages()
+      .then((rows) => setWallItems(rows))
+      .catch(() => setWallItems([]))
+      .finally(() => setWallLoading(false))
+
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / ANNUAL_WALL_EXPLODE_MS)
+      explodeRef.current = p
+      if (p < 1) explodeRafRef.current = requestAnimationFrame(step)
+      else {
+        explodeRafRef.current = null
+        setWallMode('open')
+      }
+    }
+    explodeRafRef.current = requestAnimationFrame(step)
+  }, [cancelHold, wallMode])
+
+  /**
+   * 收回作品墙：不直接清零 explodeRef，而是让 explodeRef 从当前进度平滑倒退到 0。
+   * - 奶娃（SphereHandsBackdrop）与球面碎片（SphereTile）的位移/缩放/透明度/模糊全部是 explodeRef 的纯函数，
+   *   因此反向回退即严格复现炸开的逆过程：奶娃从小尺寸放大回 1.0 倍、同时渐显不模糊；球片从四周飞回拼合。
+   */
+  const closeWall = useCallback(() => {
+    cancelHold()
+    if (wallMode === 'closed' || wallMode === 'retracting') return
+    if (explodeRafRef.current !== null) {
+      cancelAnimationFrame(explodeRafRef.current)
+      explodeRafRef.current = null
+    }
+    const startP = Math.min(1, Math.max(0, explodeRef.current))
+    setWallMode('retracting')
+    if (startP <= 0.001) {
+      explodeRef.current = 0
+      setWallMode('closed')
+      return
+    }
+
+    const duration = Math.max(400, ANNUAL_WALL_RETRACT_MS * startP)
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const u = Math.min(1, (now - t0) / duration)
+      // ease-in-out cubic：起步柔和、落点（拼合回原位）无冲击
+      const k = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2
+      explodeRef.current = startP * (1 - k)
+      if (u < 1) explodeRafRef.current = requestAnimationFrame(step)
+      else {
+        explodeRef.current = 0
+        explodeRafRef.current = null
+        setWallMode('closed')
+      }
+    }
+    explodeRafRef.current = requestAnimationFrame(step)
+  }, [cancelHold, wallMode])
+
   useEffect(() => {
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current)
+      cancelHold()
+      if (explodeRafRef.current !== null) cancelAnimationFrame(explodeRafRef.current)
     }
-  }, [])
+  }, [cancelHold])
+
+  // Esc 收起作品墙返回球体
+  useEffect(() => {
+    if (wallMode === 'closed') return
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        ev.stopPropagation()
+        closeWall()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [wallMode, closeWall])
 
   useEffect(() => {
     const prev = document.body.style.cursor
-    if (hovered) document.body.style.cursor = 'pointer'
+    if (wallMode !== 'closed') document.body.style.cursor = 'default'
+    else if (hovered) document.body.style.cursor = 'pointer'
     else if (dragging) document.body.style.cursor = 'grabbing'
     return () => {
       document.body.style.cursor = prev
     }
-  }, [hovered, dragging])
+  }, [hovered, dragging, wallMode])
 
   const handleHover = useCallback((work: SphereWork | null) => {
     spinRef.current.hovered = work !== null
@@ -566,17 +749,18 @@ export function ArtworkSphere({
 
   const handleSelect = useCallback(
     (work: SphereWork) => {
-      if (pressedSlug) return
+      if (pressedSlug || wallMode !== 'closed') return
       setPressedSlug(work.slug)
       spinRef.current.hovered = false
       timerRef.current = window.setTimeout(() => {
         onOpen(work)
       }, CLICK_DELAY_MS)
     },
-    [pressedSlug, onOpen],
+    [pressedSlug, wallMode, onOpen],
   )
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (wallMode !== 'closed') return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     if (pressedSlug) return
     const s = spinRef.current
@@ -587,6 +771,31 @@ export function ArtworkSphere({
     const startY = e.clientY
     let lastX = startX
     let lastY = startY
+
+    // 长按进度环：仅在按住不动时计时，移动超过阈值立即取消
+    const rect = boxRef.current?.getBoundingClientRect()
+    setHoldPoint({
+      x: rect ? Math.min(Math.max(e.clientX - rect.left, 48), rect.width - 48) : 0,
+      y: rect ? Math.min(Math.max(e.clientY - rect.top, 64), rect.height - 64) : 0,
+    })
+    setHoldVisible(true)
+    const holdStart = performance.now()
+    const updateRing = (now: number) => {
+      const elapsed = now - holdStart
+      const p = Math.min(1, elapsed / ANNUAL_WALL_HOLD_MS)
+      if (ringCircleRef.current) {
+        ringCircleRef.current.style.strokeDashoffset = String(HOLD_RING_C * (1 - p))
+      }
+      if (ringSecRef.current) {
+        ringSecRef.current.textContent = Math.max(0, (ANNUAL_WALL_HOLD_MS - elapsed) / 1000).toFixed(1)
+      }
+      if (p < 1) holdRafRef.current = requestAnimationFrame(updateRing)
+    }
+    holdRafRef.current = requestAnimationFrame(updateRing)
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null
+      startExplode()
+    }, ANNUAL_WALL_HOLD_MS)
 
     const onMove = (ev: PointerEvent) => {
       const dx = ev.clientX - lastX
@@ -599,43 +808,121 @@ export function ArtworkSphere({
       st.vx = Math.max(-5, Math.min(5, dy * 0.006 * 30))
       st.vy = Math.max(-5, Math.min(5, dx * 0.006 * 30))
       if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) > 6) st.moved = true
+      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > ANNUAL_WALL_MOVE_TOLERANCE_PX) {
+        cancelHold()
+      }
     }
     const onUp = () => {
+      cancelHold()
       spinRef.current.dragging = false
       setDragging(false)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
+      window.removeEventListener('blur', onUp)
     }
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onUp)
+    window.addEventListener('blur', onUp)
   }
 
   return (
     <div>
       {webgl ? (
         <div
-          className={cn(
-            'relative h-[460px] w-full touch-none select-none bg-transparent sm:h-[680px] lg:h-[820px]',
-            dragging ? 'cursor-grabbing' : 'cursor-grab',
-          )}
-          onPointerDown={handlePointerDown}
+          ref={boxRef}
+          className="relative h-[460px] w-full sm:h-[680px] lg:h-[820px]"
         >
-          <Canvas
-            dpr={[1, 2]}
-            camera={{ position: [0, 0, CAMERA_BASE_Z], fov: CAMERA_FOV, near: 0.1, far: 60 }}
-            gl={{ antialias: true, alpha: true }}
+          {/* 背景角色层：随滚动较晚渐显，双手托举球体；炸开缩小渐隐、收回时反向放大渐显 */}
+          <SphereHandsBackdrop explodeRef={explodeRef} />
+
+          {/* 球体画布：收回（retracting）与炸开（exploding）过程保持画布不透明度为 1，
+              完全由碎片自身材质透明度与缩放驱动，避免外层 CSS 遮掉回聚/飞散细节；仅 open 落定后隐藏画布省电 */}
+          <div
+            className={cn(
+              'relative z-10 h-full w-full touch-none select-none bg-transparent transition-opacity duration-500',
+              wallMode === 'closed' ? 'opacity-100' : wallMode === 'open' ? 'pointer-events-none opacity-0' : 'pointer-events-none opacity-100',
+              wallMode === 'closed' && !dragging ? 'cursor-grab' : '',
+              dragging && wallMode === 'closed' ? 'cursor-grabbing' : '',
+            )}
+            onPointerDown={handlePointerDown}
           >
-            <SphereScene
-              works={works}
-              spinRef={spinRef}
-              hoveredSlug={hovered?.slug ?? null}
-              pressedSlug={pressedSlug}
-              onHover={handleHover}
-              onSelect={handleSelect}
-            />
-          </Canvas>
+            <Canvas
+              dpr={[1, 2]}
+              frameloop={wallMode === 'open' ? 'never' : 'always'}
+              camera={{ position: [0, 0, CAMERA_BASE_Z], fov: CAMERA_FOV, near: 0.1, far: 60 }}
+              gl={{ antialias: true, alpha: true }}
+            >
+              <SphereScene
+                works={works}
+                spinRef={spinRef}
+                hoveredSlug={hovered?.slug ?? null}
+                pressedSlug={pressedSlug}
+                explodeRef={explodeRef}
+                onHover={handleHover}
+                onSelect={handleSelect}
+              />
+            </Canvas>
+          </div>
+
+          {/* 长按进度提示环（指针处跟随显示，不占布局） */}
+          {holdVisible && (
+            <div
+              data-annual-hold-ring="true"
+              className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
+              style={{ left: holdPoint.x, top: holdPoint.y }}
+            >
+              <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-slate-950/70 shadow-lg backdrop-blur-md">
+                <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+                  <circle cx="32" cy="32" r={HOLD_RING_R} fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth="3" />
+                  <circle
+                    ref={ringCircleRef}
+                    cx="32"
+                    cy="32"
+                    r={HOLD_RING_R}
+                    fill="none"
+                    stroke="#7dd3fc"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeDasharray={HOLD_RING_C}
+                    style={{ strokeDashoffset: HOLD_RING_C }}
+                  />
+                </svg>
+                <span ref={ringSecRef} className="absolute inset-0 flex items-center justify-center font-mono text-xs text-white/90">
+                  {(ANNUAL_WALL_HOLD_MS / 1000).toFixed(1)}
+                </span>
+              </div>
+              <p className="mt-1.5 whitespace-nowrap text-center text-[11px] text-white/75 drop-shadow">{text.wallHoldHint}</p>
+            </div>
+          )}
+
+          {/* 作品墙层（展开时覆盖原球体区域，页面高度不跳动） */}
+          <ArtworkWall
+            active={wallMode === 'open'}
+            items={wallItems}
+            loading={wallLoading}
+            text={text}
+            onClose={closeWall}
+          />
+
+          {/* 底部交互提示胶囊：提示长按 + 提供一键直达按钮 */}
+          {wallMode === 'closed' && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center px-4">
+              <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-white/10 bg-slate-950/55 px-4 py-1.5 text-[11px] text-white/65 backdrop-blur-md">
+                <span>{text.wallHoldHint}</span>
+                <button
+                  type="button"
+                  data-annual-burst="true"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={startExplode}
+                  className="rounded-full border border-sky-300/30 bg-sky-400/10 px-2.5 py-0.5 text-sky-200 transition hover:bg-sky-400/20 hover:text-sky-100"
+                >
+                  {text.wallBurstButton}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="px-4 py-6">

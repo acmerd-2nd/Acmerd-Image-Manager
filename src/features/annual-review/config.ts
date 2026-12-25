@@ -43,6 +43,19 @@ export const ANNUAL_REVIEW_SETTING_KEY = 'annual_review_asset_slugs'
 /** 球体最多展示作品数（与 Worker 校验上限、后台勾选上限一致） */
 export const ANNUAL_SPHERE_MAX_WORKS = 60
 
+/** 作品墙：勾选资产集（合集）UUID 数组的 site_settings key（空串/缺失 = 未勾选） */
+export const ANNUAL_WALL_COLLECTION_SETTING_KEY = 'annual_review_wall_collection_ids'
+/** 作品墙最多勾选资产集个数（与 Worker 校验一致） */
+export const ANNUAL_WALL_MAX_COLLECTIONS = 30
+/** 长按触发炸开的时长（毫秒）：左键按住不动满此时长 */
+export const ANNUAL_WALL_HOLD_MS = 3000
+/** 长按判定的最大位移容差（像素）：超出视为拖拽旋转，取消长按 */
+export const ANNUAL_WALL_MOVE_TOLERANCE_PX = 10
+/** 球体炸开动画时长（毫秒） */
+export const ANNUAL_WALL_EXPLODE_MS = 950
+/** 收回作品墙时球体与奶蛙反向回聚（缩小渐隐的逆过程：放大渐显）动画时长（毫秒） */
+export const ANNUAL_WALL_RETRACT_MS = 1600
+
 export interface AnnualReviewText {
   navLabel: string
   bannerAlt: string
@@ -79,6 +92,21 @@ export interface AnnualReviewText {
   adminNeedCover: string
   /** 年度页顶部导航折叠提示（鼠标移至顶部展开 / 触屏点击展开） */
   navPeekHint: string
+  /** 作品墙（长按球体炸开） */
+  wallHoldHint: string
+  wallHoldCancel: string
+  wallBurstButton: string
+  wallCloseButton: string
+  wallAriaLabel: string
+  wallBadge: string
+  wallEmptyTitle: string
+  wallEmptyDesc: string
+  adminWallTitle: string
+  adminWallDesc: string
+  adminWallEmpty: string
+  adminWallStatusPublished: string
+  adminWallStatusDraft: string
+  adminWallStatusArchived: string
 }
 
 const TEXTS: Record<UiLocale, AnnualReviewText> = {
@@ -116,6 +144,21 @@ const TEXTS: Record<UiLocale, AnnualReviewText> = {
     adminLimit: '最多只能勾选 {n} 件作品',
     adminNeedCover: '仅已发布且带封面的作品可在球体展示',
     navPeekHint: '移至顶部展开导航',
+    wallHoldHint: '按住左键不动 3 秒，炸开看作品墙',
+    wallHoldCancel: '松开取消',
+    wallBurstButton: '立即炸开',
+    wallCloseButton: '收起作品墙 · 返回球体',
+    wallAriaLabel: '年度作品墙：多列上下无限滚动展示资产集内作品图片',
+    wallBadge: 'WORKS WALL',
+    wallEmptyTitle: '作品墙还没有配置图片',
+    wallEmptyDesc: '请在后台「年度总结 · 作品墙资产集」勾选要展示的资产集（合集），保存后重新炸开即可。',
+    adminWallTitle: '年度总结 · 作品墙资产集',
+    adminWallDesc:
+      '勾选「长按球体 3 秒炸开」后作品墙展示的数据来源（资产集即合集 Collection）。作品墙展示选中资产集内每件已发布资产的所有图片（不是封面），按图片原始比例自适应补齐、不留空白；不勾选则作品墙显示空态提示。',
+    adminWallEmpty: '暂无资产集（可先在左侧「合集」管理中创建）',
+    adminWallStatusPublished: '已发布',
+    adminWallStatusDraft: '草稿',
+    adminWallStatusArchived: '已归档',
   },
   en: {
     navLabel: 'Annual Review',
@@ -151,6 +194,22 @@ const TEXTS: Record<UiLocale, AnnualReviewText> = {
     adminLimit: 'You can select at most {n} works',
     adminNeedCover: 'Only published works with covers can be shown on the sphere',
     navPeekHint: 'Move to top for navigation',
+    wallHoldHint: 'Hold left mouse button still for 3s to burst into the works wall',
+    wallHoldCancel: 'Release to cancel',
+    wallBurstButton: 'Burst now',
+    wallCloseButton: 'Close wall · Back to sphere',
+    wallAriaLabel: 'Annual works wall: infinite vertical scrolling columns of images from selected collections',
+    wallBadge: 'WORKS WALL',
+    wallEmptyTitle: 'No images configured for the wall',
+    wallEmptyDesc:
+      'Select collections in Admin → Annual Review · Wall Collections, save, and burst again.',
+    adminWallTitle: 'Annual Review · Wall Collections',
+    adminWallDesc:
+      'Pick the collections that feed the wall shown after holding on the sphere for 3 seconds. The wall displays every image of each published asset (not just covers), adapting to native aspect ratios to fill slots without gaps. Leave empty to show an empty-state notice.',
+    adminWallEmpty: 'No collections yet (create one under Collections)',
+    adminWallStatusPublished: 'Published',
+    adminWallStatusDraft: 'Draft',
+    adminWallStatusArchived: 'Archived',
   },
 }
 
